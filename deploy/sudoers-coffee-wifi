@@ -1,0 +1,3 @@
+# /etc/sudoers.d/coffee-wifi   (chmod 440)  - lets the backend manage Wi-Fi without a full root shell.
+# Needed only when CM_WIFI_SUDO=true.
+pi ALL=(root) NOPASSWD: /usr/sbin/wpa_cli -i wlan0 *, /usr/sbin/iw dev wlan0 scan, /usr/bin/tee -a /etc/wpa_supplicant/wpa_supplicant.conf

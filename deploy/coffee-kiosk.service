@@ -1,0 +1,13 @@
+[Unit]
+Description=Coffee maker kiosk browser
+After=coffee-backend.service
+Requires=coffee-backend.service
+
+[Service]
+User=pi
+ExecStart=/opt/coffee-maker/deploy/kiosk.sh
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

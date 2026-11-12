@@ -1,0 +1,522 @@
+<div class="dashboard-shell">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="app-header">
+
+    <div class="header-left">
+      <div class="brand-badge">
+        <span class="coffee-icon">☕</span>
+        <div class="brand-text">
+          <h1>Gemini Automatic-Coffee Machine</h1>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nav-page-switcher">
+
+      <button class="nav-page-btn" [class.active]="activeTab() === 'order'" (click)="setTab('order')"
+        title="Customer Beverage Ordering Screen">
+        <span class="btn-icon">☕</span>
+        <span class="btn-text">Order Drinks</span>
+        @if (currentOrder()) {
+        <span class="active-order-dot"></span>
+        }
+      </button>
+
+      <button class="nav-page-btn" [class.active]="activeTab() === 'readings'" (click)="setTab('readings')"
+        title="Live Sensor Readings & Telemetry">
+        <span class="btn-icon">📊</span>
+        <span class="btn-text">Sensor Readings</span>
+        @if (activeErrorCount() > 0) {
+        <span class="alarm-tag-badge">{{ activeErrorCount() }}</span>
+        }
+      </button>
+
+      <button class="nav-page-btn" [class.active]="activeTab() === 'settings'" (click)="setTab('settings')"
+        title="Admin Settings">
+        <span class="btn-icon">⚙️</span>
+        <span class="btn-text">Settings</span>
+        @if (!isSettingsAuthorized() && activeTab() === 'settings') {
+        <span style="font-size:0.65rem;opacity:0.7">🔒</span>
+        }
+      </button>
+
+      <button class="nav-page-btn wifi-nav-btn" [class.active]="activeTab() === 'wifi'" (click)="toggleWifiPanel()"
+        title="Wi-Fi Settings">
+        <span class="btn-icon">📶</span>
+        <span class="btn-text">Wi-Fi</span>
+        @if (wifiConnected()) {
+        <span class="wifi-nav-dot"></span>
+        }
+      </button>
+
+    </nav>
+
+    <div class="header-right">
+
+      <button class="icon-action-btn" (click)="onForceReconnect()" title="Reconnect WebSocket">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10" />
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+        </svg>
+      </button>
+
+      <button class="icon-action-btn" (click)="toggleFullscreen()" title="Toggle Fullscreen Kiosk Mode">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          @if (!isFullscreen()) {
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          } @else {
+          <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+          }
+        </svg>
+      </button>
+
+    </div>
+  </header>
+
+
+  <!-- PAGE 1: CUSTOMER ORDERING -->
+  @if (activeTab() === 'order') {
+  <main class="order-page-view">
+    <app-order-kiosk></app-order-kiosk>
+  </main>
+  }
+
+
+  <!-- PAGE 2: SENSOR READINGS -->
+  @if (activeTab() === 'readings') {
+
+  <div class="readings-page-view">
+
+    <section class="metrics-strip">
+
+      <div class="metric-card">
+        <div class="metric-icon cyan">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+          </svg>
+        </div>
+        <div class="metric-data">
+          <span class="metric-caption">Lifetime Servings</span>
+          <span class="metric-number">{{ totalDispensed() }}</span>
+          <span class="metric-hint">Across 4 drink channels</span>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon amber">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+          </svg>
+        </div>
+        <div class="metric-data">
+          <span class="metric-caption">Peak Core Temp</span>
+          <span class="metric-number">{{ maxBoilerTemp() | number:'1.1-1' }} °C</span>
+          <span class="metric-hint">Gemini, Water, Warmer, Milk</span>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon green" [class.red]="activeErrorCount() > 0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 14 14" />
+          </svg>
+        </div>
+        <div class="metric-data">
+          <span class="metric-caption">Diagnostic Alarms</span>
+          <span class="metric-number" [class.alert-red]="activeErrorCount() > 0">
+            {{ activeErrorCount() }}
+          </span>
+          <span class="metric-hint">
+            {{ activeErrorCount() === 0 ? 'Normal Operation' : 'Attention Needed' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon purple">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+        </div>
+        <div class="metric-data">
+          <span class="metric-caption">Telemetry Heartbeat</span>
+          <span class="metric-number text-sm">{{ lastPacketTimeAgo() }}</span>
+          <span class="metric-hint">ZMQ Poll Rate: ~10 sec</span>
+        </div>
+      </div>
+
+    </section>
+
+    <main class="dashboard-grid">
+      <section class="grid-span-12">
+        <app-temperature-gauges></app-temperature-gauges>
+      </section>
+      <section class="grid-span-12">
+        <app-drink-counters></app-drink-counters>
+      </section>
+      <section class="grid-span-12">
+        <app-process-status></app-process-status>
+      </section>
+      <section class="grid-span-12">
+        <app-error-alerts></app-error-alerts>
+      </section>
+      <section class="grid-span-12">
+        <app-telemetry-log></app-telemetry-log>
+      </section>
+    </main>
+
+  </div>
+  }
+
+
+  <!-- PAGE 3: SETTINGS -->
+  @if (activeTab() === 'settings') {
+  <div class="settings-page-view">
+    @if (!isSettingsAuthorized()) {
+    <app-pin-pad (unlocked)="setTab('settings')"></app-pin-pad>
+    } @else {
+    <app-settings-panel></app-settings-panel>
+    }
+  </div>
+  }
+
+
+  <!-- PAGE 4: WIFI SETTINGS -->
+  @if (activeTab() === 'wifi') {
+
+  <main class="wifi-page-view">
+
+    <section class="wifi-page-heading">
+      <div class="wifi-heading-left">
+
+        <button class="wifi-back-btn" type="button" (click)="goBackFromWifi()">
+          <span>←</span>
+          <span>Back to Dashboard</span>
+        </button>
+
+        <div class="wifi-heading-title">
+          <span class="wifi-large-icon">📶</span>
+          <div>
+            <h2>Wi-Fi Settings</h2>
+            <p>Connect your coffee machine to a wireless network</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="wifi-connection-status" [class.online]="wifiConnected()">
+        <span class="wifi-connection-dot"></span>
+        {{ wifiConnected() ? 'CONNECTED' : 'NOT CONNECTED' }}
+      </div>
+    </section>
+
+
+    <section class="wifi-content-grid">
+
+      <div class="wifi-network-card glass-card">
+
+        <div class="wifi-card-header">
+          <div>
+            <h3>Available Networks</h3>
+            <p>Choose a wireless network</p>
+          </div>
+          <button class="wifi-scan-btn" type="button" (click)="scanWifiNetworks()" [disabled]="wifiLoading()">
+            {{ wifiLoading() ? 'Scanning...' : '↻ Scan Networks' }}
+          </button>
+        </div>
+
+        <div class="wifi-network-list">
+
+          @for (network of wifiNetworks(); track network.ssid) {
+          <button class="wifi-network-item" type="button"
+            [class.selected]="selectedWifiNetwork()?.ssid === network.ssid" (click)="selectWifiNetwork(network)">
+
+            <span class="wifi-network-icon">📶</span>
+
+            <span class="wifi-network-details">
+              <strong>{{ network.ssid }}</strong>
+              <small>
+                {{ network.security === 'OPEN' ? 'Open Network' : 'Password Protected' }}
+              </small>
+            </span>
+
+            <span class="wifi-network-signal">
+              {{ network.signal_dbm != null ? network.signal_dbm + ' dBm' : 'Unknown' }}
+            </span>
+
+            <span class="wifi-network-arrow">›</span>
+          </button>
+          } @empty {
+          <div class="wifi-empty-state">
+            @if (wifiLoading()) {
+            <span>Searching for available networks...</span>
+            } @else {
+            <span class="wifi-empty-icon">📡</span>
+            <strong>No networks found</strong>
+            <p>Tap Scan Networks to search for Wi-Fi.</p>
+            }
+          </div>
+          }
+
+        </div>
+
+        @if (wifiMessage()) {
+        <div class="wifi-feedback" [class.error]="wifiError()">
+          {{ wifiMessage() }}
+        </div>
+        }
+
+      </div>
+
+
+      <div class="wifi-connect-card glass-card">
+
+        @if (selectedWifiNetwork()) {
+
+        <div class="wifi-selected-header">
+          <span class="wifi-selected-icon">📶</span>
+          <div>
+            <h3>Connect to Network</h3>
+            <p>{{ selectedWifiNetwork()?.ssid }}</p>
+          </div>
+        </div>
+
+        @if (selectedWifiNetwork()?.security !== 'OPEN') {
+
+        <div class="wifi-password-section">
+          <label for="wifi-password">Wi-Fi Password</label>
+
+          <div class="wifi-password-input-wrapper">
+            <input id="wifi-password" [type]="wifiPasswordVisible() ? 'text' : 'password'" [value]="wifiPassword"
+              (focus)="showWifiKeyboard()" placeholder="Enter your Wi-Fi password" autocomplete="off" readonly />
+
+            <button type="button" class="wifi-password-eye" (click)="toggleWifiPasswordVisibility()"
+              [attr.aria-label]="wifiPasswordVisible() ? 'Hide password' : 'Show password'">
+              {{ wifiPasswordVisible() ? '🙈' : '👁️' }}
+            </button>
+          </div>
+
+          <p class="wifi-password-hint">
+            Use the touchscreen keyboard below to enter your password.
+          </p>
+        </div>
+
+        } @else {
+        <div class="wifi-password-section">
+          <p>This is an open network. No password is required.</p>
+        </div>
+        }
+
+
+        @if (wifiKeyboardOpen() && selectedWifiNetwork()?.security !== 'OPEN') {
+
+        <div class="wifi-touch-keyboard">
+
+          <div class="wifi-keyboard-header">
+            <div>
+              <strong>Touchscreen Keyboard</strong>
+              <span>Enter your Wi-Fi password</span>
+            </div>
+            <button type="button" class="wifi-keyboard-done" (click)="hideWifiKeyboard()">
+              Done ✓
+            </button>
+          </div>
+
+          @if (wifiKeyboardMode() === 'letters') {
+
+          <div class="wifi-keyboard-row wifi-number-row">
+            @for (key of ['1','2','3','4','5','6','7','8','9','0']; track key) {
+            <button type="button" class="wifi-key" (click)="appendWifiPassword(key)">
+              {{ key }}
+            </button>
+            }
+          </div>
+
+          <div class="wifi-keyboard-row">
+            @for (key of ['q','w','e','r','t','y','u','i','o','p']; track key) {
+            <button type="button" class="wifi-key" (click)="appendWifiPassword(key)">
+              {{ wifiShift() ? key.toUpperCase() : key }}
+            </button>
+            }
+          </div>
+
+          <div class="wifi-keyboard-row wifi-keyboard-middle">
+            @for (key of ['a','s','d','f','g','h','j','k','l']; track key) {
+            <button type="button" class="wifi-key" (click)="appendWifiPassword(key)">
+              {{ wifiShift() ? key.toUpperCase() : key }}
+            </button>
+            }
+          </div>
+
+          <div class="wifi-keyboard-row">
+            <button type="button" class="wifi-key wifi-key-action" [class.active]="wifiShift()"
+              (click)="toggleWifiShift()">⇧</button>
+
+            @for (key of ['z','x','c','v','b','n','m']; track key) {
+            <button type="button" class="wifi-key" (click)="appendWifiPassword(key)">
+              {{ wifiShift() ? key.toUpperCase() : key }}
+            </button>
+            }
+
+            <button type="button" class="wifi-key wifi-key-action" (click)="backspaceWifiPassword()">⌫</button>
+          </div>
+
+          } @else {
+
+          <div class="wifi-keyboard-row">
+            @for (key of ['!','@','#','$','%','^','&','*','(',')']; track key) {
+            <button type="button" class="wifi-key" (click)="appendWifiPassword(key)">
+              {{ key }}
+            </button>
+            }
+          </div>
+
+          <div class="wifi-keyboard-row">
+            @for (key of ['-','_','=','+','[',']','{','}',';']; track key) {
+            <button type="button" class="wifi-key" (click)="appendWifiPassword(key)">
+              {{ key }}
+            </button>
+            }
+          </div>
+
+          <div class="wifi-keyboard-row">
+            @for (key of [':',',','.','?','/','\\','|','~','`']; track key) {
+            <button type="button" class="wifi-key" (click)="appendWifiPassword(key)">
+              {{ key }}
+            </button>
+            }
+          </div>
+
+          <div class="wifi-keyboard-row">
+            <button type="button" class="wifi-key wifi-key-action" (click)="backspaceWifiPassword()">⌫</button>
+            <button type="button" class="wifi-key wifi-key-action" (click)="clearWifiPassword()">CLEAR</button>
+          </div>
+
+          }
+
+          <div class="wifi-keyboard-bottom">
+            <button type="button" class="wifi-key wifi-symbol-toggle" (click)="toggleWifiKeyboardMode()">
+              {{ wifiKeyboardMode() === 'letters' ? '?123' : 'ABC' }}
+            </button>
+            <button type="button" class="wifi-key wifi-space-key" (click)="appendWifiPassword(' ')">SPACE</button>
+            <button type="button" class="wifi-key wifi-key-action" (click)="clearWifiPassword()">CLEAR</button>
+          </div>
+
+        </div>
+        }
+
+
+        <div class="wifi-password-actions">
+          <button type="button" class="wifi-cancel-btn" (click)="cancelWifiSelection()">
+            Cancel
+          </button>
+          <button type="button" class="wifi-connect-btn" (click)="connectToWifi()" [disabled]="wifiConnecting()">
+            {{ wifiConnecting() ? 'Connecting...' : 'Connect to Wi-Fi →' }}
+          </button>
+        </div>
+
+        } @else {
+
+        <div class="wifi-connect-empty">
+          <span class="wifi-connect-empty-icon">🔐</span>
+          <h3>Connect to Wi-Fi</h3>
+          <p>
+            Select a network from the available networks list.
+            You can then enter its password using the touchscreen keyboard.
+          </p>
+        </div>
+
+        }
+
+      </div>
+
+    </section>
+  </main>
+  }
+
+
+  <!-- BOTTOM CONTROLLER AND WS STATUS -->
+  <!-- SHOW ONLY ON SENSOR READINGS PAGE -->
+
+  @if (activeTab() === 'readings') {
+
+  <section class="bottom-status-section">
+
+    <div class="bottom-status-card" [class.online]="controllerConnected()" [class.offline]="!controllerConnected()">
+
+      <div class="bottom-status-icon">⚙️</div>
+
+      <div class="bottom-status-content">
+        <span class="bottom-status-label">CONTROLLER</span>
+        <strong>
+          {{ controllerConnected() ? 'ONLINE' : 'OFFLINE' }}
+        </strong>
+      </div>
+
+      <span class="bottom-status-indicator"></span>
+    </div>
+
+
+    <div class="bottom-status-card" [class.online]="wsConnected()" [class.offline]="!wsConnected()">
+
+      <div class="bottom-status-icon">🔗</div>
+
+      <div class="bottom-status-content">
+        <span class="bottom-status-label">WS LINK</span>
+        <strong>
+          {{ wsConnected()
+          ? 'CONNECTED'
+          : (isReconnecting() ? 'RETRYING...' : 'DISCONNECTED') }}
+        </strong>
+      </div>
+
+      <span class="bottom-status-indicator"></span>
+    </div>
+
+  </section>
+
+  }
+
+
+  <!-- FOOTER -->
+  <footer class="app-footer">
+
+    <!-- CURRENT DATE & TIME: VISIBLE ON ALL PAGES -->
+    <div class="footer-time-section">
+      <div class="footer-clock-icon">🕒</div>
+      <div class="footer-time-content">
+        <span class="footer-time-label">CURRENT DATE & TIME</span>
+        <span class="footer-time-value">
+          {{ currentDateTime() | date:'dd MMM yyyy, hh:mm:ss a' }}
+        </span>
+      </div>
+    </div>
+
+    <!-- LAST LOG UPDATED: HIDDEN ONLY ON SETTINGS PIN SCREEN -->
+    @if (activeTab() !== 'settings' || isSettingsAuthorized()) {
+
+    <div class="footer-time-section">
+      <div class="footer-clock-icon">📋</div>
+      <div class="footer-time-content">
+        <span class="footer-time-label">LAST LOG UPDATED</span>
+
+        @if (lastLogUpdatedAt()) {
+        <span class="footer-time-value">
+          {{ lastLogUpdatedAt() | date:'dd MMM yyyy, hh:mm:ss a' }}
+        </span>
+        } @else {
+        <span class="footer-time-value waiting">
+          Waiting for log data...
+        </span>
+        }
+      </div>
+    </div>
+
+    }
+
+  </footer>
+
+</div>

@@ -1,0 +1,22 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Angular / Node.js
+node_modules/
+dist/
+.angular/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db

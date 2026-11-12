@@ -1,0 +1,10 @@
+# Pins are lower bounds that are known to work; on the Pi use piwheels (pip install --prefer-binary).
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+pydantic-settings>=2.2
+httpx>=0.27
+pyzmq>=25
+paho-mqtt>=2.0
+qrcode>=7.4          # pure-python SVG output, no Pillow needed
+websockets>=12       # uvicorn's WebSocket implementation

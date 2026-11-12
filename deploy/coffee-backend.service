@@ -1,0 +1,23 @@
+[Unit]
+Description=Coffee maker backend (FastAPI)
+After=network.target
+Wants=network.target
+
+[Service]
+User=pi
+WorkingDirectory=/opt/coffee-maker/backend
+EnvironmentFile=/etc/coffee-maker/backend.env
+# ONE worker: the order state machine must have a single owner.
+ExecStart=/opt/coffee-maker/venv/bin/uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=2
+# a hung process is killed and restarted
+TimeoutStopSec=15
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/coffee-maker
+StateDirectory=coffee-maker
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
