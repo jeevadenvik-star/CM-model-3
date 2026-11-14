@@ -1,0 +1,263 @@
+<div class="wifi-page">
+    <header class="wifi-header">
+        <div class="header-title">
+            <div class="wifi-title-icon">⌁</div>
+            <div>
+                <h1>Wi-Fi Connection</h1>
+                <p>Manage your machine's wireless network</p>
+            </div>
+        </div>
+
+        <button class="back-button" type="button" (click)="goBack()">← Back</button>
+    </header>
+
+    <main class="wifi-content">
+        <section class="current-card">
+            <div class="section-heading">
+                <div>
+                    <span class="eyebrow">CURRENT CONNECTION</span>
+                    <h2>Connected Network</h2>
+                </div>
+                <span class="connection-badge" [class.offline]="!currentWifi()?.ssid">
+                    <span class="status-dot"></span>
+                    {{ currentWifi()?.ssid ? 'Connected' : 'Disconnected' }}
+                </span>
+            </div>
+
+            @if (currentWifi()?.ssid; as ssid) {
+            <div class="current-network">
+                <div class="network-icon large">⌁</div>
+                <div class="network-info">
+                    <strong>{{ ssid }}</strong>
+                    <span>Machine is connected to this network</span>
+                </div>
+                <div class="network-strength">
+                    <div class="signal-bars" [ngClass]="signalClass(currentWifi()?.level)">
+                        <i></i><i></i><i></i><i></i>
+                    </div>
+                    <strong>{{ signalText(currentWifi()?.level) }}</strong>
+                    @if (currentWifi()?.signal_dbm !== null && currentWifi()?.signal_dbm !== undefined) {
+                    <small>{{ currentWifi()?.signal_dbm }} dBm</small>
+                    }
+                </div>
+            </div>
+            } @else {
+            <div class="no-connection">
+                <strong>No Wi-Fi connected</strong>
+                <span>Choose an available network below.</span>
+            </div>
+            }
+        </section>
+
+        <section class="available-card">
+            <div class="available-heading">
+                <div>
+                    <span class="eyebrow">WIRELESS NETWORKS</span>
+                    <h2>Available Networks</h2>
+                    <p>Select a network to connect your machine.</p>
+                </div>
+                <button class="scan-button" type="button" [disabled]="scanning() || !!connectingSsid()"
+                    (click)="loadNetworks()">
+                    <span [class.spinning]="scanning()">⟳</span>
+                    {{ scanning() ? 'Scanning...' : 'Scan Networks' }}
+                </button>
+            </div>
+
+            @if (loading()) {
+            <div class="empty-state">
+                <div class="loader"></div>
+                <strong>Searching for networks...</strong>
+                <span>Please wait while nearby Wi-Fi networks are scanned.</span>
+            </div>
+            } @else if (networks().length === 0) {
+            <div class="empty-state">
+                <strong>No networks found</strong>
+                <span>Try scanning again or check the machine's Wi-Fi adapter.</span>
+                <button class="retry-button" type="button" (click)="loadNetworks()">Try Again</button>
+            </div>
+            } @else {
+            <div class="network-list">
+                @for (network of networks(); track network.ssid) {
+                <div class="network-row" [class.network-connected]="isConnectedNetwork(network.ssid)"
+                    [class.network-pending]="connectingSsid() === network.ssid">
+
+                    <div class="network-icon">⌁</div>
+
+                    <div class="network-info">
+                        <strong>{{ network.ssid }}</strong>
+                        <span>
+                            {{ network.security === 'OPEN' ? 'Open Network' : 'Protected Network' }}
+                            @if (isConnectedNetwork(network.ssid)) {
+                            <span class="connected-label">• Connected</span>
+                            }
+                        </span>
+                    </div>
+
+                    <div class="network-strength">
+                        <div class="signal-bars" [ngClass]="signalClass(network.level)">
+                            <i></i><i></i><i></i><i></i>
+                        </div>
+                        <small>{{ signalText(network.level) }}</small>
+                        @if (network.signal_dbm !== null && network.signal_dbm !== undefined) {
+                        <small>{{ network.signal_dbm }} dBm</small>
+                        }
+                    </div>
+
+                    <div class="network-action">
+                        @if (connectingSsid() === network.ssid) {
+                        <button class="connect-button" disabled>Connecting...</button>
+                        } @else if (isConnectedNetwork(network.ssid)) {
+                        <span class="connected-action">Connected</span>
+                        } @else {
+                        <button class="connect-button" type="button" [disabled]="!!connectingSsid()"
+                            (click)="selectNetwork(network)">
+                            Connect
+                        </button>
+                        }
+                    </div>
+                </div>
+                }
+            </div>
+            }
+        </section>
+    </main>
+
+    <footer class="wifi-footer">
+        <span class="footer-indicator"></span>
+        Gemini Automatic-Coffee Machine
+        <span class="footer-right">Wi-Fi Settings</span>
+    </footer>
+
+    <!-- PASSWORD HOLDER -->
+    @if (selectedNetwork() && !keyboardVisible()) {
+    <div class="modal-backdrop" (click)="cancelPasswordPopup()">
+        <section class="password-modal" (click)="$event.stopPropagation()">
+            <button class="modal-close" type="button" (click)="cancelPasswordPopup()">×</button>
+
+            <div class="modal-icon">⌑</div>
+            <span class="eyebrow">SECURED NETWORK</span>
+            <h2>Connect to Wi-Fi</h2>
+            <p class="selected-ssid">{{ selectedNetwork()?.ssid }}</p>
+
+            <label for="wifiPassword">Network Password</label>
+            <div class="password-input-wrap">
+                <input id="wifiPassword" [type]="passwordVisible() ? 'text' : 'password'" [ngModel]="password()"
+                    (ngModelChange)="password.set($event)" placeholder="Tap here to enter password" readonly
+                    (click)="keyboardVisible.set(true)" />
+                <button type="button" class="visibility-button" (click)="passwordVisible.update(v => !v)">
+                    {{ passwordVisible() ? 'Hide' : 'Show' }}
+                </button>
+            </div>
+
+            <button class="open-keyboard-button" type="button" (click)="keyboardVisible.set(true)">
+                Open On-screen Keyboard
+            </button>
+
+            <div class="password-actions">
+                <button class="cancel-button" type="button" (click)="cancelPasswordPopup()">Cancel</button>
+                <button class="modal-connect-button" type="button" [disabled]="!password()"
+                    (click)="connectProtectedNetwork()">
+                    Connect
+                </button>
+            </div>
+        </section>
+    </div>
+    }
+
+    <!-- FULL-SCREEN TOUCH KEYBOARD -->
+    @if (keyboardVisible() && selectedNetwork()) {
+    <div class="keyboard-screen">
+        <div class="keyboard-topbar">
+            <div>
+                <span class="eyebrow">WI-FI PASSWORD</span>
+                <h2>{{ selectedNetwork()?.ssid }}</h2>
+            </div>
+            <button class="keyboard-close" type="button" (click)="keyboardVisible.set(false)">×</button>
+        </div>
+
+        <div class="keyboard-password-holder">
+            <span class="password-label">Password</span>
+            <div class="keyboard-password-value">
+                {{ passwordVisible() ? (password() || 'Enter your password') : (password() ?
+                '•'.repeat(password().length) : 'Enter your password') }}
+            </div>
+            <button type="button" class="visibility-button" (click)="passwordVisible.update(v => !v)">
+                {{ passwordVisible() ? 'Hide' : 'Show' }}
+            </button>
+        </div>
+
+        <div class="keyboard-layout">
+            <div class="key-row number-row">
+                @for (key of ['1','2','3','4','5','6','7','8','9','0']; track key) {
+                <button type="button" class="key" (click)="addKey(key)">{{ key }}</button>
+                }
+            </div>
+
+            <div class="key-row">
+                @for (key of ['q','w','e','r','t','y','u','i','o','p']; track key) {
+                <button type="button" class="key" (click)="addKey(key)">{{ key }}</button>
+                }
+            </div>
+
+            <div class="key-row">
+                @for (key of ['a','s','d','f','g','h','j','k','l']; track key) {
+                <button type="button" class="key" (click)="addKey(key)">{{ key }}</button>
+                }
+            </div>
+
+            <div class="key-row">
+                @for (key of ['z','x','c','v','b','n','m']; track key) {
+                <button type="button" class="key" (click)="addKey(key)">{{ key }}</button>
+                }
+                <button type="button" class="key key-special" (click)="addKey('BACKSPACE')">⌫</button>
+            </div>
+
+            <div class="key-row symbol-row">
+                @for (key of ['@','#','$','%','&','*','-','_','+','=']; track key) {
+                <button type="button" class="key" (click)="addKey(key)">{{ key }}</button>
+                }
+            </div>
+
+            <div class="key-row keyboard-bottom">
+                <button type="button" class="key key-special" (click)="addKey('SPACE')">Space</button>
+                <button type="button" class="key key-special" (click)="addKey('.')">.</button>
+                <button type="button" class="key key-done" (click)="keyboardVisible.set(false)">Done</button>
+            </div>
+        </div>
+
+        <div class="keyboard-footer">
+            <button class="keyboard-cancel" type="button" (click)="cancelPasswordPopup()">Cancel</button>
+            <button class="keyboard-connect" type="button" [disabled]="!password()" (click)="connectProtectedNetwork()">
+                Connect to Network
+            </button>
+        </div>
+    </div>
+    }
+
+    <!-- CONNECTING POPUP -->
+    @if (connectingSsid()) {
+    <div class="modal-backdrop">
+        <section class="result-modal">
+            <div class="loader"></div>
+            <h2>Connecting to Wi-Fi</h2>
+            <p>Connecting to <strong>{{ connectingSsid() }}</strong></p>
+            <span>Please wait. This may take a few seconds.</span>
+        </section>
+    </div>
+    }
+
+    <!-- RESULT POPUP -->
+    @if (resultPopup()) {
+    <div class="modal-backdrop" (click)="closeResultPopup()">
+        <section class="result-modal" (click)="$event.stopPropagation()">
+            <div class="result-icon" [class.result-success]="popupType() === 'success'"
+                [class.result-error]="popupType() === 'error'">
+                {{ popupType() === 'success' ? '✓' : '!' }}
+            </div>
+            <h2>{{ popupType() === 'success' ? 'Connection Successful' : 'Connection Failed' }}</h2>
+            <p>{{ popupMessage() }}</p>
+            <button class="modal-connect-button" type="button" (click)="closeResultPopup()">OK</button>
+        </section>
+    </div>
+    }
+</div>

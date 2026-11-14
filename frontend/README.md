@@ -1,70 +1,28 @@
-# Coffee Machine Telemetry & Sensor Dashboard (Angular)
+# Coffee kiosk UI (Angular)
 
-A real-time industrial telemetry frontend built with **Angular (Standalone Components, Signals & RxJS)**. It monitors and visualizes every sensor output received by the FastAPI backend and ZeroMQ controller.
+Pure view of the backend: it holds no business state. Orders, readiness, errors and counts come from
+the backend over `/api/v1/events` (server-sent events); actions go through `/api/v1`.
 
----
+## Run
+```bash
+npm install
+# terminal 1 (backend simulator, no hardware):
+#   cd ../backend && CM_ENV=dev CM_HARDWARE_TRANSPORT=inproc uvicorn app.main:create_app --factory --port 8000
+npm start                      # http://localhost:4200, proxies /api to :8000
+curl -XPOST localhost:8000/api/v1/dev/sim/select -H 'content-type: application/json' -d '{"drink":1}'   # press a drink
+```
+Production: `npm run build`, then set `CM_FRONTEND_DIST=<this>/dist/frontend/browser`; the backend serves it
+from `127.0.0.1` (same origin, no CORS).
 
-## Sensor Outputs Displayed
+## Layout
+- `src/app/core/` API client, auth (memory-only token, 5 min idle), `StoreService` (WebSocket + signals),
+  `OrderRouter` (order state decides the customer screen)
+- `src/app/features/` one folder per module of the requirements doc (Modules tab)
+- `src/app/shared/` keypad, full-screen overlays (offline, out of service)
+- `src/app/app.routes.ts` Kivy-parity navigation; settings routes need a login
 
-1. **Thermal & Boiler Sensors (4 Channels)**:
-   - **Gemini Decoction Boiler (°C)** &mdash; primary espresso/decoction boiler with safety ceiling check (85°C limit).
-   - **Hot Water Boiler (°C)** &mdash; Tea brewing water (80°C limit).
-   - **Cup / Plate Warmer (°C)** &mdash; heated bed plate temperature (95°C limit).
-   - **Fresh Milk Reservoir (°C)** &mdash; refrigerated/steamed milk reservoir (90°C limit).
-   - Dynamic SVG ring gauges, percentage utilization, and status tags (`Optimal`, `Heating Up`, `Limit Alert`).
-
-2. **Drink Dispense Flow & Readiness Telemetry (4 Channels)**:
-   - **Filter Coffee**, **Black Coffee**, **Milk**, **Hot Water**.
-   - Lifetime dispense counter per channel with percentage share breakdown.
-   - Actuator Readiness sensors (`Ready` vs `Heating / Not Ready`).
-   - Active Dispense status with pulsating animated badge (`DISPENSING IN PROGRESS...`).
-   - "Reset Counts" hardware command with confirmation.
-
-3. **Hydraulic, Tank & Extraction Process Sensors**:
-   - **Decoction Extraction Unit**: Percolating / 7-minute extraction cycle (`preparing`), Brewed & ready (`brewed`), Powder refill required (`tank_empty`).
-   - **Fresh Water Reservoir**: Hydraulic float switches, water level graphic (`filled`, `filling`, `stopped`, `idle`).
-   - **Hygiene & Flush Cycle**: Line sanitization solenoids (`cleaning: true/false`).
-   - **Coffee Strength Setpoint**: Extraction ratio percentage.
-   - **Master Service Relay**: Operational status (`Service Online` vs `Out of Service`).
-
-4. **Microcontroller Faults & Alarms**:
-   - Active error codes (`[4, code]`), diagnostic error description, occurrence timestamp.
-   - One-click **"Clear Error"** button sending `POST /api/v1/machine/errors/{code}/ack`.
-   - "All Systems Nominal" status banner when no faults exist.
-
-5. **Live Raw Sensor Stream**:
-   - Terminal-style packet inspector capturing all inbound WebSocket / ZeroMQ payloads (`machine.counts`, `machine.status`, `error.raised`, `controller.changed`, etc.) with pause, filter, and clear actions.
-
-6. **Interactive Hardware Simulation Panel**:
-   - Built-in buttons to simulate drink button presses, inject fault codes, trigger decoction, or toggle service mode during development.
-
----
-
-## How to Run
-
-### Development Mode (with Live Reload)
-1. In terminal 1, start the FastAPI backend:
-   ```bash
-   # From CM_backend root
-   uvicorn app.main:create_app --factory --reload --port 8000
-   ```
-2. In terminal 2, start the Angular development server:
-   ```bash
-   cd frontend
-   npm run start
-   ```
-3. Open your browser at **`http://localhost:4200`**. The dashboard automatically connects to `ws://127.0.0.1:8000/ws` and `http://127.0.0.1:8000`.
-
-### Production Build (Served Directly by FastAPI)
-1. Build the Angular app:
-   ```bash
-   cd frontend
-   npm run build
-   ```
-   The built artifacts are output to `frontend/dist/frontend/browser`.
-
-2. Point `CM_FRONTEND_DIST` to the build in your `.env`:
-   ```bash
-   CM_FRONTEND_DIST=./frontend/dist/frontend/browser
-   ```
-3. When you run `uvicorn app.main:create_app --factory`, FastAPI serves the complete dashboard at **`http://127.0.0.1:8000/`** with zero external web server or nginx required!
+## Done / next
+Done: home, order flow (strength, payment/QR/proceed, dispensing, result), stats, PIN, settings and factory menus, maintenance.
+Placeholders: coffee/drink settings, set time, set temp, set mode, general settings, calibration, Wi-Fi, change PIN.
+Refund text is `REFUND_MESSAGE_TBD` in `features/order/result.ts` until the wording is decided.
+Budget: initial bundle is about 68 KB gzipped (limit raised to 300 kB raw warning).

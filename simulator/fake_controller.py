@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # allow `python simulator/fake_controller.py`
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 from app.protocol.codec import KEY_CLEANING, KEY_DECOCTION, KEY_SERVICE, KEY_TANK  # noqa: E402
 from app.protocol.enums import MAX_TEMP_LIMITS, Drink  # noqa: E402

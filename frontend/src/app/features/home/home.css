@@ -1,0 +1,791 @@
+:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* =========================================
+   HOME SCREEN - COFFEE THEME
+========================================= */
+
+.home-screen {
+    --coffee-dark: #29170f;
+    --coffee-medium: #543322;
+    --coffee-light: #8a5635;
+    --coffee-orange: #d58b4d;
+    --cream: #fff8ef;
+    --muted: #b8a99b;
+
+    box-sizing: border-box;
+    width: 100%;
+    height: 100vh;
+    min-height: 0;
+    padding: 15px 23px 10px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+
+    overflow: hidden;
+
+    color: var(--cream);
+    background:
+        radial-gradient(circle at 80% 0%, #69452c 0%, transparent 38%),
+        linear-gradient(135deg, #21150f, #382419 65%, #24170f);
+
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+/* =========================================
+   HEADER
+========================================= */
+
+.home-header {
+    min-height: 76px;
+
+    display: grid;
+    grid-template-columns: 1fr 0.8fr 2fr;
+    align-items: center;
+
+    padding: 0 5px 10px;
+
+    border-bottom: 1px solid #ffffff1c;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 145px;
+}
+
+.brand-icon {
+    width: 43px;
+    height: 43px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 13px;
+    background: linear-gradient(145deg, #e4a66c, #9c6035);
+
+    font-size: 24px;
+    box-shadow: 0 4px 15px #0005;
+}
+
+.brand-details h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 850;
+    letter-spacing: 2px;
+}
+
+.brand-details span {
+    display: block;
+    margin-top: 3px;
+
+    color: #d0b6a0;
+
+    font-size: 8px;
+    letter-spacing: 1px;
+    font-weight: 700;
+}
+
+.header-button {
+    min-height: 43px;
+    padding: 0 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    border: 1px solid #ffffff25;
+    border-radius: 10px;
+
+    background: #ffffff0d;
+    color: #fff8ef;
+
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.button-icon {
+    font-size: 18px;
+}
+
+.settings-button:active,
+.maintenance-button:active,
+.wifi-button:active {
+    transform: scale(0.96);
+}
+
+/* =========================================
+   WIFI BUTTON
+========================================= */
+
+
+/* =========================================
+   WIFI ICON
+========================================= */
+
+.wifi-icon {
+    width: 25px;
+    height: 25px;
+    flex-shrink: 0;
+
+    display: block;
+
+    color: #aaaaaa;
+}
+
+/* LOW SIGNAL - RED */
+.wifi-low .wifi-icon {
+    color: #ff5b50;
+}
+
+/* MEDIUM SIGNAL - ORANGE */
+.wifi-medium .wifi-icon {
+    color: #ffad45;
+}
+
+/* GOOD SIGNAL - GREEN */
+.wifi-good .wifi-icon {
+    color: #55d68b;
+}
+
+/* UNKNOWN SIGNAL - GREY */
+.wifi-unknown .wifi-icon {
+    color: #aaaaaa;
+}
+
+.wifi-low .wifi-indicator {
+    background: #ff5b50;
+}
+
+.wifi-medium .wifi-indicator {
+    background: #ffad45;
+}
+
+.wifi-good .wifi-indicator {
+    background: #55d68b;
+}
+
+.wifi-unknown .wifi-indicator {
+    background: #aaaaaa;
+}
+
+
+@keyframes wifi-pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 currentColor;
+    }
+
+    50% {
+        opacity: 0.65;
+        box-shadow: 0 0 0 5px transparent;
+    }
+}
+
+/* =========================================
+   CLOCK
+========================================= */
+
+.header-center {
+    text-align: center;
+}
+
+.clock {
+    color: #fff8ef;
+
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    font-variant-numeric: tabular-nums;
+}
+
+.date {
+    margin-top: 3px;
+
+    color: #d1b9a4;
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* =========================================
+   HEADER RIGHT - ALL BUTTONS
+========================================= */
+
+.header-right {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+
+    white-space: nowrap;
+}
+
+.machine-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    white-space: nowrap;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.status-online .status-dot {
+    background: #4cdb91;
+    box-shadow: 0 0 9px #4cdb91;
+}
+
+.status-offline .status-dot {
+    background: #ff5b50;
+    box-shadow: 0 0 9px #ff5b50;
+}
+
+.status-online {
+    color: #7de6aa;
+}
+
+.status-offline {
+    color: #ff8b80;
+}
+
+.maintenance-button {
+    min-height: 48px;
+    padding: 5px 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    border: 1px solid #d58b4d70;
+    border-radius: 11px;
+
+    background: linear-gradient(135deg, #67432c, #432819);
+    color: white;
+
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.maintenance-icon {
+    font-size: 22px;
+}
+
+.maintenance-button span:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: left;
+}
+
+.maintenance-button strong {
+    font-size: 9px;
+    letter-spacing: 0.6px;
+}
+
+.maintenance-button small {
+    color: #d8bda5;
+    font-size: 9px;
+}
+
+/* =========================================
+   TOAST RESERVED SPACE
+========================================= */
+
+.notification-space {
+    min-height: 22px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notification {
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.cleaning-notice {
+    color: #ffc36f;
+}
+
+/* =========================================
+   TEMPERATURE SECTION
+========================================= */
+
+.temperature-section {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.section-eyebrow {
+    color: #d49a68;
+
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+}
+
+.section-heading h2 {
+    margin: 2px 0 0;
+
+    color: #fff6eb;
+
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.live-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    color: #80e4aa;
+
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.live-dot {
+    width: 7px;
+    height: 7px;
+
+    border-radius: 50%;
+    background: #5de69b;
+
+    animation: live-pulse 1.5s infinite;
+}
+
+@keyframes live-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+/* FOUR TEMPERATURE CARDS IN ONE ROW */
+
+.temperature-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.temperature-card {
+    min-width: 0;
+    min-height: 137px;
+    padding: 13px 15px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    border: 1px solid #ffffff16;
+    border-radius: 14px;
+
+    background: linear-gradient(145deg, #ffffff15, #ffffff07);
+
+    box-shadow: 0 5px 14px #0002;
+
+    transition: transform 0.2s ease;
+}
+
+.temperature-card:active {
+    transform: scale(0.98);
+}
+
+.temperature-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.temperature-icon {
+    width: 32px;
+    height: 32px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 9px;
+    background: #ffffff12;
+
+    font-size: 19px;
+}
+
+.temperature-label {
+    color: #d9c8b8;
+
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: 1px;
+}
+
+.temperature-value {
+    margin-top: 7px;
+
+    color: #fff8ef;
+
+    font-size: clamp(20px, 2.8vw, 29px);
+    font-weight: 850;
+    letter-spacing: -0.7px;
+
+    font-variant-numeric: tabular-nums;
+}
+
+.temperature-footer {
+    color: #bba999;
+    font-size: 10px;
+}
+
+.milk-card {
+    border-bottom: 3px solid #e3b5a0;
+}
+
+.water-card {
+    border-bottom: 3px solid #7bbce4;
+}
+
+.decoction-card {
+    border-bottom: 3px solid #d58b4d;
+}
+
+.warmth-card {
+    border-bottom: 3px solid #e7bd64;
+}
+
+/* =========================================
+   DECOCTION STRENGTH
+========================================= */
+
+.strength-section {
+    min-height: 72px;
+    padding: 10px 17px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    border: 1px solid #d58b4d40;
+    border-radius: 13px;
+
+    background: linear-gradient(100deg, #66432d, #3c281d);
+}
+
+.strength-left {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.strength-icon {
+    width: 43px;
+    height: 43px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 12px;
+    background: #ffffff13;
+
+    font-size: 24px;
+}
+
+.strength-eyebrow {
+    color: #e4b68b;
+
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+}
+
+.strength-left h2 {
+    margin: 4px 0 0;
+
+    color: white;
+
+    font-size: 15px;
+    font-weight: 750;
+}
+
+.strength-value {
+    color: #ffd09f;
+
+    font-size: 25px;
+    font-weight: 850;
+}
+
+/* =========================================
+   ADVERTISEMENT
+========================================= */
+
+.advertisement {
+    position: relative;
+
+    min-height: 104px;
+    flex: 1;
+    overflow: hidden;
+
+    padding: 13px 20px;
+
+    display: flex;
+    align-items: center;
+    gap: 15px;
+
+    border: 1px solid #d58b4d55;
+    border-radius: 14px;
+
+    background:
+        radial-gradient(circle at 85% 50%, #b7764135, transparent 35%),
+        linear-gradient(105deg, #f2dfc9, #d7aa7d);
+
+    color: #392317;
+}
+
+.ad-icon {
+    width: 47px;
+    height: 47px;
+
+    display: grid;
+    place-items: center;
+
+    flex-shrink: 0;
+
+    border-radius: 13px;
+    background: #704328;
+    color: #ffe4c7;
+
+    font-size: 27px;
+}
+
+.ad-content {
+    position: relative;
+    z-index: 1;
+}
+
+.ad-label {
+    color: #795034;
+
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+}
+
+.ad-content h2 {
+    margin: 3px 0;
+
+    font-size: 19px;
+    font-weight: 900;
+}
+
+.ad-content p {
+    margin: 0;
+
+    color: #76533b;
+
+    font-size: 10px;
+}
+
+.ad-decoration {
+    position: absolute;
+    right: 18px;
+    bottom: -11px;
+
+    color: #603c2720;
+
+    font-size: 46px;
+    font-weight: 950;
+    letter-spacing: 3px;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.home-footer {
+    min-height: 15px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    color: #a58e7a;
+
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+/* =========================================
+   SMALLER SCREENS
+========================================= */
+
+@media (max-width: 1100px) {
+    .home-screen {
+        padding: 10px 12px;
+        gap: 7px;
+    }
+
+    .home-header {
+        grid-template-columns: 1fr 0.7fr 2fr;
+    }
+
+    .brand {
+        min-width: auto;
+    }
+
+    .brand-details h1 {
+        font-size: 17px;
+    }
+
+    .brand-details span {
+        font-size: 7px;
+    }
+
+    .header-right {
+        gap: 5px;
+    }
+
+    .machine-status {
+        font-size: 8px;
+    }
+
+    .header-button {
+        padding: 0 8px;
+        font-size: 10px;
+    }
+
+    .wifi-button {
+        min-width: 85px;
+        padding: 5px 7px;
+        gap: 5px;
+    }
+
+    .maintenance-button {
+        padding: 5px 8px;
+    }
+
+    .temperature-grid {
+        gap: 7px;
+    }
+
+    .temperature-card {
+        padding: 10px;
+        min-height: 125px;
+    }
+
+    .temperature-label {
+        font-size: 8px;
+    }
+
+    .temperature-footer {
+        font-size: 8px;
+    }
+
+    .clock {
+        font-size: 20px;
+    }
+}
+
+
+/* =========================================
+   MATCH ALL THREE HEADER BUTTONS
+========================================= */
+
+.home-screen .header-right .wifi-button,
+.home-screen .header-right .settings-button,
+.home-screen .header-right .maintenance-button {
+    min-height: 48px;
+    padding: 5px 13px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    border: 1px solid #d58b4d70 !important;
+    border-radius: 11px;
+
+    background: linear-gradient(135deg, #67432c, #432819) !important;
+    color: #fff8ef !important;
+
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+
+    box-shadow: 0 3px 9px #0002;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.home-screen .header-right .wifi-button:hover,
+.home-screen .header-right .settings-button:hover,
+.home-screen .header-right .maintenance-button:hover {
+    background: linear-gradient(135deg, #805638, #563522) !important;
+}
+
+.home-screen .header-right .wifi-button:active,
+.home-screen .header-right .settings-button:active,
+.home-screen .header-right .maintenance-button:active {
+    transform: scale(0.96);
+}
+
+/* Keep all three icons consistent */
+.home-screen .header-right .button-icon,
+.home-screen .header-right .wifi-icon,
+.home-screen .header-right .maintenance-icon {
+    width: 23px;
+    height: 23px;
+    font-size: 21px;
+    flex-shrink: 0;
+}
+
+/* Keep Wi-Fi signal colours */
+.home-screen .header-right .wifi-low .wifi-icon {
+    color: #ff5b50;
+}
+
+.home-screen .header-right .wifi-medium .wifi-icon {
+    color: #ffad45;
+}
+
+.home-screen .header-right .wifi-good .wifi-icon {
+    color: #55d68b;
+}
+
+.home-screen .header-right .wifi-unknown .wifi-icon {
+    color: #aaaaaa;
+}

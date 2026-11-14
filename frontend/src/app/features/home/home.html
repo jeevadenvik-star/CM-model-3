@@ -1,0 +1,266 @@
+<main class="home-screen">
+
+    <!-- TOP HEADER -->
+    <header class="home-header">
+
+        <!-- BRAND - LEFT -->
+        <div class="header-left">
+
+            <div class="brand">
+                <div class="brand-icon">☕</div>
+
+                <div class="brand-details">
+                    <h1>GEMINI</h1>
+                    <span>AUTOMATIC COFFEE MACHINE</span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- DATE AND TIME - CENTER -->
+        <div class="header-center">
+
+            <div class="clock">
+                {{ timeText }}
+            </div>
+
+            <div class="date">
+                {{ dateText }}
+            </div>
+
+        </div>
+
+        <!-- STATUS AND BUTTONS - RIGHT -->
+        <div class="header-right">
+
+            <div class="machine-status" [class.status-online]="store.controllerOnline()"
+                [class.status-offline]="!store.controllerOnline()">
+
+                <span class="status-dot"></span>
+
+                {{ store.controllerOnline() ? 'CONNECTED' : 'DISCONNECTED' }}
+
+            </div>
+
+            <!-- WI-FI BUTTON -->
+            <button class="wifi-button" [class.wifi-low]="wifiLevel === 'low'"
+                [class.wifi-medium]="wifiLevel === 'medium'" [class.wifi-good]="wifiLevel === 'good'"
+                [class.wifi-unknown]="wifiLevel === 'unknown'" type="button" (click)="openWifi()">
+
+                <svg class="wifi-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true">
+
+                    <path d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" />
+
+                    <path d="M5.5 12C9 8.8 15 8.8 18.5 12" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" />
+
+                    <path d="M9 15.5C10.7 14 13.3 14 15 15.5" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" />
+
+                    <circle cx="12" cy="19" r="1.5" fill="currentColor" />
+
+                </svg>
+
+                <span class="wifi-details">
+                    <strong>WI-FI</strong>
+
+                    <small>
+                        {{
+                        wifiLevel === 'good' ? 'Excellent' :
+                        wifiLevel === 'medium' ? 'Average' :
+                        wifiLevel === 'low' ? 'Weak' : 'No Signal'
+                        }}
+                    </small>
+                </span>
+
+                <span class="wifi-indicator"></span>
+
+            </button>
+
+            <!-- SETTINGS BUTTON -->
+            <button class="header-button settings-button" type="button" (click)="openSettings()">
+
+                <span class="button-icon">⚙</span>
+                <span>Settings</span>
+
+            </button>
+
+            <!-- MAINTENANCE BUTTON -->
+            <button class="maintenance-button" type="button" (click)="openMaintenance()">
+
+                <span class="maintenance-icon">🛠</span>
+
+                <span>
+                    <strong>MAINTENANCE</strong>
+                    <small>Operator access</small>
+                </span>
+
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <!-- TOAST / NOTIFICATION RESERVED SPACE -->
+    <div class="notification-space">
+
+        @if (store.machine()?.cleaning) {
+        <div class="notification cleaning-notice">
+            <span>●</span>
+            Cleaning cycle in progress
+        </div>
+        }
+
+    </div>
+
+
+    <!-- TEMPERATURE SECTION -->
+    <section class="temperature-section">
+
+        <div class="section-heading">
+
+            <div>
+                <span class="section-eyebrow">MACHINE MONITORING</span>
+                <h2>Live Temperatures</h2>
+            </div>
+
+            <span class="live-label">
+                <span class="live-dot"></span>
+                LIVE
+            </span>
+
+        </div>
+
+
+        <div class="temperature-grid">
+
+            <!-- MILK -->
+            <article class="temperature-card milk-card">
+
+                <div class="temperature-top">
+                    <span class="temperature-icon">🥛</span>
+                    <span class="temperature-label">MILK</span>
+                </div>
+
+                <div class="temperature-value">
+                    {{ temperature(store.machine()?.temps?.milk) }}
+                </div>
+
+                <div class="temperature-footer">
+                    Milk temperature
+                </div>
+
+            </article>
+
+
+            <!-- HOT WATER -->
+            <article class="temperature-card water-card">
+
+                <div class="temperature-top">
+                    <span class="temperature-icon">♨</span>
+                    <span class="temperature-label">HOT WATER</span>
+                </div>
+
+                <div class="temperature-value">
+                    {{ temperature(store.machine()?.temps?.hot_water) }}
+                </div>
+
+                <div class="temperature-footer">
+                    Water temperature
+                </div>
+
+            </article>
+
+
+            <!-- DECOCTION -->
+            <article class="temperature-card decoction-card">
+
+                <div class="temperature-top">
+                    <span class="temperature-icon">☕</span>
+                    <span class="temperature-label">DECOCTION</span>
+                </div>
+
+                <div class="temperature-value">
+                    {{ temperature(store.machine()?.temps?.gemini) }}
+                </div>
+
+                <div class="temperature-footer">
+                    Coffee temperature
+                </div>
+
+            </article>
+
+
+            <!-- WARMTH -->
+            <article class="temperature-card warmth-card">
+
+                <div class="temperature-top">
+                    <span class="temperature-icon">♨</span>
+                    <span class="temperature-label">WARMTH</span>
+                </div>
+
+                <div class="temperature-value">
+                    {{ temperature(store.machine()?.temps?.warmer) }}
+                </div>
+
+                <div class="temperature-footer">
+                    Warmer temperature
+                </div>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- DECOCTION STRENGTH -->
+    <section class="strength-section">
+
+        <div class="strength-left">
+
+            <div class="strength-icon">☕</div>
+
+            <div>
+                <span class="strength-eyebrow">COFFEE SETTINGS</span>
+                <h2>Decoction Strength</h2>
+            </div>
+
+        </div>
+
+        <div class="strength-value">
+            {{ decoctionStrength }}
+        </div>
+
+    </section>
+
+
+    <!-- ADVERTISEMENT AREA -->
+    <section class="advertisement">
+
+        <div class="ad-icon">✦</div>
+
+        <div class="ad-content">
+            <span class="ad-label">ADVERTISEMENT SPACE</span>
+            <h2>Your Coffee. Your Moment.</h2>
+            <p>Promotions, offers and special announcements appear here.</p>
+        </div>
+
+        <div class="ad-decoration">COFFEE</div>
+
+    </section>
+
+
+    <!-- BOTTOM FOOTER -->
+    <footer class="home-footer">
+
+        <span>GEMINI AUTOMATIC COFFEE MACHINE</span>
+
+        <span>SMART MACHINE MONITORING</span>
+
+    </footer>
+
+</main>

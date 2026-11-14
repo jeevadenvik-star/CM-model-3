@@ -1,0 +1,1495 @@
+:host {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+
+    --coffee-dark: #21150f;
+    --coffee-medium: #382419;
+    --coffee-card: #ffffff12;
+    --coffee-card-hover: #ffffff1c;
+    --coffee-orange: #d58b4d;
+    --coffee-orange-light: #e4a66c;
+    --cream: #fff8ef;
+    --muted: #d0b6a0;
+    --green: #55d68b;
+    --red: #ff5b50;
+}
+
+/* =========================================
+   MAIN WIFI SCREEN
+========================================= */
+
+.wifi-page {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+
+    padding: 15px 23px 10px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    overflow: hidden;
+
+    color: var(--cream);
+
+    background:
+        radial-gradient(circle at 80% 0%, #69452c 0%, transparent 38%),
+        linear-gradient(135deg, #21150f, #382419 65%, #24170f);
+
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+/* =========================================
+   HEADER
+========================================= */
+
+.wifi-header {
+    min-height: 68px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 5px 10px;
+
+    border-bottom: 1px solid #ffffff1c;
+}
+
+.header-title {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.wifi-title-icon {
+    width: 48px;
+    height: 48px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 13px;
+
+    background: linear-gradient(145deg, #e4a66c, #9c6035);
+
+    color: #fff8ef;
+    font-size: 25px;
+
+    box-shadow: 0 4px 15px #0005;
+}
+
+.header-title h1 {
+    margin: 0;
+
+    color: var(--cream);
+
+    font-size: 22px;
+    font-weight: 850;
+    letter-spacing: 1px;
+}
+
+.header-title p {
+    margin: 4px 0 0;
+
+    color: #d0b6a0;
+
+    font-size: 11px;
+}
+
+/* =========================================
+   BACK BUTTON
+========================================= */
+
+.back-button {
+    min-height: 48px;
+    min-width: 95px;
+
+    padding: 0 18px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    border: 1px solid #d58b4d70;
+    border-radius: 11px;
+
+    background: linear-gradient(135deg, #67432c, #432819);
+
+    color: white;
+
+    font-size: 13px;
+    font-weight: 750;
+
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.back-button:active {
+    transform: scale(0.96);
+}
+
+/* =========================================
+   MAIN CONTENT
+========================================= */
+
+.wifi-content {
+    flex: 1;
+    min-height: 0;
+
+    display: grid;
+    grid-template-columns: minmax(270px, 0.85fr) minmax(0, 1.6fr);
+
+    gap: 14px;
+
+    overflow: hidden;
+}
+
+/* =========================================
+   SHARED GLASS CARD
+========================================= */
+
+.current-card,
+.available-card {
+    min-width: 0;
+    min-height: 0;
+
+    padding: 18px;
+
+    border: 1px solid #ffffff1c;
+    border-radius: 15px;
+
+    background: linear-gradient(145deg, #ffffff15, #ffffff07);
+
+    box-shadow: 0 5px 18px #0003;
+
+    overflow: hidden;
+}
+
+/* =========================================
+   CARD HEADINGS
+========================================= */
+
+.current-heading,
+.available-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 10px;
+}
+
+.current-heading h2,
+.available-heading h2 {
+    margin: 4px 0 0;
+
+    color: var(--cream);
+
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.current-heading p,
+.available-heading p {
+    margin: 5px 0 0;
+
+    color: var(--muted);
+
+    font-size: 11px;
+}
+
+.section-eyebrow {
+    color: var(--coffee-orange-light);
+
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1.6px;
+}
+
+/* =========================================
+   CONNECTION STATUS
+========================================= */
+
+.connection-badge {
+    min-height: 32px;
+
+    padding: 0 12px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    border-radius: 30px;
+
+    background: #55d68b20;
+    color: #7de6aa;
+
+    font-size: 11px;
+    font-weight: 800;
+
+    white-space: nowrap;
+}
+
+.connection-badge::before {
+    content: "";
+
+    width: 8px;
+    height: 8px;
+
+    border-radius: 50%;
+
+    background: var(--green);
+    box-shadow: 0 0 8px #55d68b80;
+}
+
+/* =========================================
+   CURRENT NETWORK
+========================================= */
+
+.current-network {
+    margin-top: 22px;
+    padding: 18px 15px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 13px;
+
+    border: 1px solid #d58b4d40;
+    border-radius: 13px;
+
+    background: linear-gradient(145deg, #67432c55, #3c281d80);
+}
+
+.network-main-icon {
+    width: 65px;
+    height: 65px;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 18px;
+
+    background: #d58b4d25;
+
+    color: var(--coffee-orange-light);
+    font-size: 34px;
+}
+
+.current-details {
+    width: 100%;
+    text-align: center;
+}
+
+.current-details h3 {
+    margin: 0;
+
+    color: var(--cream);
+
+    font-size: 17px;
+    font-weight: 800;
+
+    overflow-wrap: anywhere;
+}
+
+.current-details p {
+    margin: 6px 0 0;
+
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.current-signal {
+    width: 100%;
+
+    padding-top: 12px;
+
+    border-top: 1px solid #ffffff18;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    color: var(--muted);
+    font-size: 11px;
+}
+
+/* =========================================
+   SIGNAL BARS
+========================================= */
+
+.signal-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+
+    height: 19px;
+}
+
+.signal-bars span {
+    width: 5px;
+
+    border-radius: 3px 3px 0 0;
+
+    background: #ffffff25;
+}
+
+.signal-bars span:nth-child(1) {
+    height: 6px;
+}
+
+.signal-bars span:nth-child(2) {
+    height: 10px;
+}
+
+.signal-bars span:nth-child(3) {
+    height: 14px;
+}
+
+.signal-bars span:nth-child(4) {
+    height: 18px;
+}
+
+.signal-good span,
+.signal-medium span,
+.signal-low span {
+    background: var(--green);
+}
+
+.signal-medium span:nth-child(4) {
+    background: #ffffff25;
+}
+
+.signal-low span:nth-child(n+3) {
+    background: #ffffff25;
+}
+
+.signal-off span {
+    background: #ffffff25;
+}
+
+/* =========================================
+   AVAILABLE NETWORKS
+========================================= */
+
+.available-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.available-heading {
+    flex-shrink: 0;
+}
+
+/* =========================================
+   SCAN BUTTON
+========================================= */
+
+.scan-button {
+    min-height: 45px;
+
+    padding: 0 15px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    border: 1px solid #e4a66c70;
+    border-radius: 11px;
+
+    background: linear-gradient(135deg, #d58b4d, #9c6035);
+
+    color: white;
+
+    font-size: 12px;
+    font-weight: 800;
+
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.scan-button:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.scan-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.scan-button span {
+    font-size: 19px;
+}
+
+.spinning {
+    display: inline-block;
+    animation: wifi-spin 1s linear infinite;
+}
+
+@keyframes wifi-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* =========================================
+   NETWORK LIST
+========================================= */
+
+.network-list {
+    flex: 1;
+    min-height: 0;
+
+    margin-top: 14px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    padding-right: 4px;
+}
+
+.network-list::-webkit-scrollbar {
+    width: 5px;
+}
+
+.network-list::-webkit-scrollbar-thumb {
+    background: #d58b4d80;
+    border-radius: 10px;
+}
+
+.network-list::-webkit-scrollbar-track {
+    background: #ffffff0a;
+}
+
+/* =========================================
+   NETWORK ROW
+========================================= */
+
+.network-row {
+    min-height: 67px;
+
+    padding: 10px 13px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    border: 1px solid #ffffff18;
+    border-radius: 12px;
+
+    background: linear-gradient(145deg, #ffffff10, #ffffff05);
+
+    transition: 0.2s ease;
+}
+
+.network-row:active {
+    background: #ffffff1c;
+    transform: scale(0.99);
+}
+
+.network-icon {
+    width: 39px;
+    height: 39px;
+
+    flex-shrink: 0;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 11px;
+
+    background: #d58b4d20;
+
+    color: var(--coffee-orange-light);
+    font-size: 21px;
+}
+
+.network-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.network-info h3 {
+    margin: 0;
+
+    color: var(--cream);
+
+    font-size: 13px;
+    font-weight: 800;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.network-info p {
+    margin: 4px 0 0;
+
+    color: var(--muted);
+
+    font-size: 10px;
+}
+
+.network-strength {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.network-action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* =========================================
+   CONNECT BUTTON
+========================================= */
+
+.connect-button {
+    min-height: 42px;
+    min-width: 90px;
+
+    padding: 0 13px;
+
+    border: 1px solid #d58b4d70;
+    border-radius: 10px;
+
+    background: linear-gradient(135deg, #67432c, #432819);
+
+    color: #fff8ef;
+
+    font-size: 11px;
+    font-weight: 800;
+
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.connect-button:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.connect-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* =========================================
+   EMPTY / SCANNING STATE
+========================================= */
+
+.empty-state {
+    flex: 1;
+    min-height: 120px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 10px;
+
+    text-align: center;
+
+    color: var(--muted);
+}
+
+.empty-state h3 {
+    margin: 0;
+
+    color: var(--cream);
+
+    font-size: 14px;
+}
+
+.empty-state p {
+    margin: 0;
+
+    color: var(--muted);
+
+    font-size: 11px;
+}
+
+.empty-state .spinner {
+    width: 34px;
+    height: 34px;
+
+    border: 3px solid #d58b4d35;
+    border-top-color: var(--coffee-orange);
+
+    border-radius: 50%;
+
+    animation: wifi-spin 0.9s linear infinite;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.wifi-footer {
+    min-height: 17px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    color: #a58e7a;
+
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+/* =========================================
+   MODAL BACKDROP
+========================================= */
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    padding: 15px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #100904d9;
+    backdrop-filter: blur(7px);
+}
+
+/* =========================================
+   PASSWORD MODAL
+========================================= */
+
+.password-modal,
+.result-modal {
+    width: min(440px, 95vw);
+    max-height: 90vh;
+
+    padding: 23px;
+
+    border: 1px solid #d58b4d60;
+    border-radius: 17px;
+
+    background:
+        radial-gradient(circle at 90% 0%, #69452c55, transparent 45%),
+        linear-gradient(145deg, #382419, #21150f);
+
+    color: var(--cream);
+
+    box-shadow: 0 15px 50px #0009;
+
+    overflow-y: auto;
+}
+
+.password-modal h2,
+.result-modal h2 {
+    margin: 0 0 8px;
+
+    color: var(--cream);
+
+    font-size: 20px;
+    font-weight: 850;
+}
+
+.password-modal p,
+.result-modal p {
+    margin: 0 0 16px;
+
+    color: var(--muted);
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   PASSWORD INPUT
+========================================= */
+
+.password-modal input {
+    width: 100%;
+    min-height: 52px;
+
+    padding: 0 14px;
+
+    border: 1px solid #d58b4d80;
+    border-radius: 11px;
+
+    outline: none;
+
+    background: #ffffff12;
+
+    color: var(--cream);
+
+    font-size: 16px;
+}
+
+.password-modal input:focus {
+    border-color: var(--coffee-orange-light);
+    box-shadow: 0 0 0 3px #d58b4d25;
+}
+
+.password-modal input::placeholder {
+    color: #b9a999;
+}
+
+/* =========================================
+   TOUCH KEYBOARD
+========================================= */
+
+.touch-keyboard {
+    margin-top: 15px;
+
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.touch-keyboard button {
+    min-width: 0;
+    min-height: 39px;
+
+    border: 1px solid #ffffff20;
+    border-radius: 7px;
+
+    background: linear-gradient(145deg, #67432c, #432819);
+
+    color: var(--cream);
+
+    font-size: 12px;
+    font-weight: 750;
+
+    cursor: pointer;
+}
+
+.touch-keyboard button:active {
+    background: var(--coffee-orange);
+    color: #2a1a0b;
+}
+
+/* =========================================
+   RESULT MODAL
+========================================= */
+
+.result-modal {
+    text-align: center;
+}
+
+.result-modal h2 {
+    margin-top: 12px;
+}
+
+.result-icon {
+    width: 65px;
+    height: 65px;
+
+    margin: 0 auto;
+
+    display: grid;
+    place-items: center;
+
+    border-radius: 50%;
+
+    background: #55d68b20;
+    color: var(--green);
+
+    font-size: 32px;
+}
+
+/* =========================================
+   MODAL ACTION BUTTONS
+========================================= */
+
+.modal-actions {
+    margin-top: 17px;
+
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.modal-actions button {
+    min-height: 47px;
+    min-width: 95px;
+
+    padding: 0 15px;
+
+    border: 1px solid #d58b4d60;
+    border-radius: 10px;
+
+    background: linear-gradient(135deg, #67432c, #432819);
+
+    color: var(--cream);
+
+    font-size: 12px;
+    font-weight: 800;
+
+    cursor: pointer;
+}
+
+.modal-actions button.primary {
+    background: linear-gradient(135deg, #d58b4d, #9c6035);
+    color: white;
+}
+
+/* =========================================
+   RESPONSIVE LAYOUT
+========================================= */
+
+@media (max-width: 1100px) {
+    .wifi-page {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .wifi-content {
+        grid-template-columns: minmax(230px, 0.85fr) minmax(0, 1.6fr);
+        gap: 9px;
+    }
+
+    .current-card,
+    .available-card {
+        padding: 13px;
+    }
+
+    .header-title h1 {
+        font-size: 19px;
+    }
+
+    .current-heading h2,
+    .available-heading h2 {
+        font-size: 15px;
+    }
+
+    .network-row {
+        min-height: 60px;
+        padding: 8px;
+        gap: 8px;
+    }
+
+    .network-info h3 {
+        font-size: 11px;
+    }
+
+    .connect-button {
+        min-width: 75px;
+        padding: 0 8px;
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 700px) {
+    .wifi-page {
+        overflow-y: auto;
+    }
+
+    .wifi-content {
+        grid-template-columns: 1fr;
+        overflow: visible;
+    }
+
+    .current-card,
+    .available-card {
+        min-height: 200px;
+    }
+
+    .network-list {
+        overflow: visible;
+    }
+
+    .wifi-footer {
+        flex-shrink: 0;
+    }
+}
+
+
+/* =========================================
+   REFINED PASSWORD HOLDER
+========================================= */
+
+.password-modal {
+    position: relative;
+    width: min(520px, calc(100vw - 40px));
+    max-height: 85vh;
+    overflow: auto;
+    margin: auto;
+    padding: 30px;
+    border: 1px solid #d58b4d80;
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 90% 0%, #69452c55, transparent 45%),
+        linear-gradient(145deg, #382419, #21150f);
+    color: #fff8ef;
+    box-shadow: 0 20px 60px #0009;
+}
+
+.password-modal .modal-close {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #ffffff30;
+    border-radius: 10px;
+    background: #ffffff12;
+    color: #fff8ef;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.password-modal .modal-icon {
+    width: 58px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 18px;
+    border-radius: 15px;
+    background: #d58b4d25;
+    color: #e4a66c;
+    font-size: 32px;
+}
+
+.password-modal h2 {
+    margin: 8px 0;
+    color: #fff8ef;
+    font-size: 25px;
+}
+
+.password-modal .selected-ssid {
+    margin: 8px 0 24px;
+    color: #d0b6a0;
+    font-size: 15px;
+}
+
+.password-modal label {
+    display: block;
+    margin-bottom: 9px;
+    color: #fff8ef;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.password-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border: 1px solid #d58b4d;
+    border-radius: 13px;
+    background: #ffffff0c;
+}
+
+.password-input-wrap input {
+    flex: 1;
+    min-width: 0;
+    height: 52px;
+    padding: 0 12px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #fff8ef;
+    font-size: 16px;
+}
+
+.password-input-wrap .visibility-button {
+    min-width: 65px;
+    height: 43px;
+    border: 1px solid #d58b4d60;
+    border-radius: 9px;
+    background: #67432c;
+    color: white;
+    font-weight: 700;
+}
+
+.password-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.password-actions button {
+    min-width: 110px;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1px solid #d58b4d70;
+    border-radius: 10px;
+    background: #67432c;
+    color: #fff8ef;
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.password-actions .modal-connect-button {
+    background: linear-gradient(135deg, #d58b4d, #9c6035);
+}
+
+.password-actions button:disabled {
+    opacity: 0.4;
+}
+
+/* =========================================
+   FULL-SCREEN KEYBOARD
+========================================= */
+
+.keyboard-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    box-sizing: border-box;
+    padding: clamp(12px, 2.5vh, 25px) clamp(12px, 3vw, 36px);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(10px, 2vh, 18px);
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 85% 0%, #69452c 0%, transparent 40%),
+        linear-gradient(135deg, #21150f, #382419 65%, #24170f);
+    color: #fff8ef;
+}
+
+.keyboard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.keyboard-header h2 {
+    margin: 5px 0 0;
+    color: #fff8ef;
+    font-size: clamp(18px, 3vw, 25px);
+}
+
+.keyboard-close {
+    width: 48px;
+    height: 48px;
+    border: 1px solid #ffffff30;
+    border-radius: 12px;
+    background: #ffffff12;
+    color: white;
+    font-size: 27px;
+}
+
+.keyboard-password {
+    display: flex;
+    gap: 10px;
+    flex-shrink: 0;
+    padding: 7px;
+    border: 1px solid #d58b4d;
+    border-radius: 13px;
+    background: #ffffff12;
+}
+
+.keyboard-password input {
+    flex: 1;
+    min-width: 0;
+    height: clamp(45px, 7vh, 62px);
+    padding: 0 12px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #fff8ef;
+    font-size: clamp(16px, 2.5vw, 21px);
+}
+
+.keyboard-password button {
+    min-width: 75px;
+    border: 1px solid #d58b4d60;
+    border-radius: 9px;
+    background: #67432c;
+    color: white;
+    font-weight: 700;
+}
+
+/* Keyboard fills the remaining available height */
+
+.keyboard-keys {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(7px, 1.5vh, 14px);
+}
+
+.keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: clamp(4px, 1vw, 12px);
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+}
+
+.keyboard-row button {
+    flex: 1;
+    min-width: 0;
+    max-width: 100px;
+    border: 1px solid #d58b4d65;
+    border-radius: 11px;
+    background: linear-gradient(145deg, #67432c, #432819);
+    color: #fff8ef;
+    font-size: clamp(16px, 2.5vw, 23px);
+    font-weight: 750;
+    box-shadow: 0 3px 7px #0004;
+    touch-action: manipulation;
+}
+
+.keyboard-row button:active,
+.keyboard-bottom button:active {
+    background: #d58b4d;
+    color: #21150f;
+}
+
+.keyboard-row .key-function {
+    flex: 1.3;
+    background: #82532f;
+}
+
+.keyboard-bottom {
+    display: flex;
+    flex-shrink: 0;
+    gap: clamp(6px, 1vw, 12px);
+    min-height: clamp(52px, 9vh, 75px);
+}
+
+.keyboard-bottom button {
+    border: 1px solid #d58b4d70;
+    border-radius: 11px;
+    background: #67432c;
+    color: #fff8ef;
+    font-size: clamp(14px, 2vw, 19px);
+    font-weight: 750;
+}
+
+.keyboard-bottom .symbol-toggle {
+    flex: 1;
+}
+
+.keyboard-bottom .key-space {
+    flex: 4;
+}
+
+.keyboard-bottom .key-function {
+    flex: 1;
+}
+
+.keyboard-bottom .key-done {
+    flex: 1.5;
+    background: linear-gradient(135deg, #d58b4d, #9c6035);
+    color: white;
+}
+
+/* =========================================
+   SMALL DISPLAY ADJUSTMENTS
+========================================= */
+
+@media (max-height: 500px) {
+    .keyboard-screen {
+        gap: 6px;
+        padding: 8px 14px;
+    }
+
+    .keyboard-header h2 {
+        font-size: 16px;
+    }
+
+    .keyboard-password input {
+        height: 38px;
+    }
+
+    .keyboard-keys {
+        gap: 5px;
+    }
+
+    .keyboard-bottom {
+        min-height: 42px;
+    }
+}
+
+
+/* =========================================
+   ALIGNED PASSWORD HOLDER
+========================================= */
+
+.password-modal {
+    width: min(560px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 32px;
+    border: 1px solid #a66b3e;
+    border-radius: 22px;
+    background: linear-gradient(145deg, #432b1e, #24160f);
+    color: #fff8ef;
+    box-shadow: 0 24px 70px #0009;
+}
+
+.password-modal h2 {
+    margin: 8px 0;
+    font-size: 27px;
+}
+
+.password-modal label {
+    display: block;
+    margin: 24px 0 9px;
+    font-weight: 700;
+}
+
+.password-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 62px;
+    padding: 7px 10px 7px 17px;
+    border: 2px solid #bd8250;
+    border-radius: 14px;
+    background: #30221a;
+}
+
+.password-input-wrap input {
+    flex: 1;
+    min-width: 0;
+    height: 45px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #fff8ef;
+    font-size: 19px;
+}
+
+.visibility-button,
+.open-keyboard-button {
+    min-height: 44px;
+    padding: 0 17px;
+    border: 1px solid #a66b3e;
+    border-radius: 10px;
+    background: #68432d;
+    color: #fff8ef;
+    font-weight: 700;
+}
+
+.open-keyboard-button {
+    width: 100%;
+    margin-top: 15px;
+}
+
+.password-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.password-actions button {
+    min-width: 115px;
+    min-height: 48px;
+    border: 0;
+    border-radius: 10px;
+    font-weight: 800;
+}
+
+/* =========================================
+   FULL-SCREEN KEYBOARD
+========================================= */
+
+.keyboard-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    box-sizing: border-box;
+    width: 100vw;
+    height: 100vh;
+    padding: 12px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+    background: linear-gradient(145deg, #302016, #160e09);
+    color: #fff8ef;
+}
+
+.keyboard-topbar {
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #ffffff20;
+}
+
+.keyboard-topbar h2 {
+    margin: 3px 0;
+    font-size: 20px;
+}
+
+.keyboard-close {
+    width: 48px;
+    height: 44px;
+    border: 1px solid #a66b3e;
+    border-radius: 10px;
+    background: #513321;
+    color: white;
+    font-size: 27px;
+}
+
+.keyboard-password-holder {
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 15px;
+    border: 2px solid #c58a56;
+    border-radius: 13px;
+    background: #3a281e;
+}
+
+.password-label {
+    color: #d8b99e;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.keyboard-password-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: #fff8ef;
+    font-size: 20px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.keyboard-layout {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+}
+
+.key-row {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    gap: 7px;
+    width: 100%;
+    min-height: 44px;
+}
+
+.key {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border: 1px solid #96613e;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #765039, #513321);
+    color: #fff8ef;
+    font-size: 18px;
+    font-weight: 750;
+    box-shadow: 0 3px 0 #21140d;
+    touch-action: manipulation;
+}
+
+.key:active {
+    transform: translateY(2px);
+    background: #a66b3e;
+}
+
+.key-special {
+    flex: 1.5;
+    background: #65432e;
+}
+
+.key-done {
+    flex: 2;
+    background: #d39a64;
+    color: #28180e;
+}
+
+.keyboard-footer {
+    min-height: 48px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.keyboard-footer button {
+    min-height: 46px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.keyboard-cancel {
+    background: #574033;
+    color: white;
+}
+
+.keyboard-connect {
+    flex: 1;
+    background: #d39a64;
+    color: #28180e;
+}
+
+.keyboard-connect:disabled {
+    opacity: 0.45;
+}
+
+/* Fit smaller displays without introducing a scrollbar */
+@media (max-height: 650px) {
+    .keyboard-screen {
+        padding: 7px 16px;
+        gap: 6px;
+    }
+
+    .keyboard-topbar {
+        min-height: 43px;
+    }
+
+    .keyboard-password-holder {
+        min-height: 48px;
+        padding: 5px 12px;
+    }
+
+    .key-row {
+        min-height: 38px;
+        gap: 5px;
+    }
+
+    .key {
+        min-height: 38px;
+        font-size: 16px;
+    }
+
+    .keyboard-footer,
+    .keyboard-footer button {
+        min-height: 40px;
+    }
+}
