@@ -1,3 +1,4 @@
+
 """Builds every service once and wires them together (a hand-rolled DI container).
 Nothing else in the codebase constructs a service, so tests can build the same graph."""
 from __future__ import annotations
@@ -15,6 +16,7 @@ from .protocol.table import ProtocolTable
 from .services.auth_service import AuthService
 from .services.connectivity import ConnectivityService
 from .services.device import read_device_id
+from .services.general_settings_service import GeneralSettingsService  # ADDED
 from .services.hardware_gateway import HardwareGateway, InprocTransport, ZmqTransport
 from .services.mqtt_service import MqttService
 from .services.payment_service import PaymentProvider, build_provider
@@ -39,6 +41,9 @@ class Container:
         self.db.open()
         self.orders_repo = OrdersRepo(self.db)
         self.store = SettingsRepo(self.db)
+
+        # ADDED: Persistent General Settings using existing SQLite storage.
+        self.general_settings_service = GeneralSettingsService(self.store)
 
         if settings.hardware_transport == "inproc":
             transport: Any = InprocTransport(self.table, settings.sim_dispense_s)

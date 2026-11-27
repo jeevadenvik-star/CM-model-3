@@ -1,593 +1,798 @@
+/* =========================================================
+   GEMINI AUTOMATIC COFFEE MACHINE
+   HOME SCREEN - MADRAS COFFEE FROSTED GLASS
+   Designed for 1024 x 600 touchscreen
+========================================================= */
+
+/* =========================
+   ROOT
+========================= */
+
 :host {
     display: block;
-    width: 100%;
-    height: 100%;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
 }
 
-/* =========================================
-   HOME SCREEN - COFFEE THEME
-========================================= */
+.home-screen,
+.home-screen *,
+.home-screen *::before,
+.home-screen *::after {
+    box-sizing: border-box;
+}
+
+/* =========================
+   HOME BACKGROUND
+========================= */
 
 .home-screen {
     --coffee-dark: #29170f;
+    --coffee-deep: #1b100b;
     --coffee-medium: #543322;
-    --coffee-light: #8a5635;
+    --coffee-light: #805638;
     --coffee-orange: #d58b4d;
-    --cream: #fff8ef;
-    --muted: #b8a99b;
+    --coffee-gold: #e4a66c;
 
-    box-sizing: border-box;
+    --cream: #fff8ef;
+    --cream-soft: #f4e8d9;
+    --muted: #bca58f;
+
+    --green: #55d68b;
+    --red: #ff5b50;
+    --amber: #ffad45;
+
+    position: relative;
+    isolation: isolate;
+
     width: 100%;
-    height: 100vh;
+    height: 100%;
     min-height: 0;
-    padding: 15px 23px 10px;
+
+    margin: 0;
+    padding: 9px 12px 7px;
 
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 7px;
 
     overflow: hidden;
 
+    background: #21150f;
     color: var(--cream);
-    background:
-        radial-gradient(circle at 80% 0%, #69452c 0%, transparent 38%),
-        linear-gradient(135deg, #21150f, #382419 65%, #24170f);
 
     font-family: "Segoe UI", Arial, sans-serif;
 }
 
-/* =========================================
-   HEADER
-========================================= */
+/* Photo layer.
+   IMPORTANT: Keep this at z-index 0, not -2. */
 
-.home-header {
-    min-height: 76px;
+.home-screen::before {
+    content: "";
+    position: absolute;
+    inset: -15px;
+    z-index: 0;
 
-    display: grid;
-    grid-template-columns: 1fr 0.8fr 2fr;
-    align-items: center;
+    background-image:
+        url('/assets/Coffe_Machine-BG.png');
 
-    padding: 0 5px 10px;
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
 
-    border-bottom: 1px solid #ffffff1c;
+    filter: blur(4px);
+    transform: scale(1.025);
+
+    pointer-events: none;
 }
 
+/* Transparent brown tint */
+
+.home-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+
+    background:
+        linear-gradient(120deg,
+            rgba(25, 14, 9, .44) 0%,
+            rgba(36, 19, 11, .32) 48%,
+            rgba(25, 14, 9, .53) 100%);
+
+    pointer-events: none;
+}
+
+/* All page content must appear above the photo */
+
+.home-screen>* {
+    position: relative;
+    z-index: 1;
+}
+
+/* =========================
+   SHARED GLASS HEADER
+========================= */
+
+.home-header {
+    width: 100%;
+    height: 56px;
+    min-height: 56px;
+    flex-shrink: 0;
+
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr) auto minmax(0, 1fr);
+
+    align-items: center;
+    gap: 7px;
+
+    padding: 5px 9px;
+
+    border: 1px solid rgba(228, 166, 108, .53);
+    border-radius: 12px;
+
+    background:
+        linear-gradient(110deg,
+            rgba(96, 57, 35, .56),
+            rgba(37, 22, 14, .47));
+
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+
+    box-shadow:
+        0 4px 18px rgba(0, 0, 0, .25),
+        inset 0 1px 0 rgba(255, 255, 255, .13);
+}
+
+/* =========================
+   HEADER BRAND
+========================= */
+
 .header-left {
+    grid-column: 1;
+    justify-self: start;
     display: flex;
     align-items: center;
-    gap: 11px;
+    min-width: 0;
 }
 
 .brand {
     display: flex;
     align-items: center;
-    gap: 9px;
-    min-width: 145px;
+    gap: 10px;
+    min-width: 0;
 }
 
 .brand-icon {
-    width: 43px;
-    height: 43px;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
 
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
-    border-radius: 13px;
-    background: linear-gradient(145deg, #e4a66c, #9c6035);
+    border-radius: 10px;
+    font-size: 21px;
 
-    font-size: 24px;
-    box-shadow: 0 4px 15px #0005;
+    background:
+        linear-gradient(145deg, #e4a66c, #a96534);
+
+    box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, .3),
+        0 3px 7px rgba(0, 0, 0, .3);
+}
+
+.brand-details {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
 
 .brand-details h1 {
     margin: 0;
-    font-size: 20px;
-    font-weight: 850;
-    letter-spacing: 2px;
+    color: var(--cream);
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 1.6px;
+    line-height: 1;
 }
 
 .brand-details span {
-    display: block;
-    margin-top: 3px;
-
-    color: #d0b6a0;
-
-    font-size: 8px;
+    color: #e5cab0;
+    font-size: 7px;
+    font-weight: 700;
     letter-spacing: 1px;
-    font-weight: 700;
-}
-
-.header-button {
-    min-height: 43px;
-    padding: 0 12px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-
-    border: 1px solid #ffffff25;
-    border-radius: 10px;
-
-    background: #ffffff0d;
-    color: #fff8ef;
-
-    font-size: 12px;
-    font-weight: 700;
     white-space: nowrap;
-    cursor: pointer;
 }
 
-.button-icon {
-    font-size: 18px;
-}
-
-.settings-button:active,
-.maintenance-button:active,
-.wifi-button:active {
-    transform: scale(0.96);
-}
-
-/* =========================================
-   WIFI BUTTON
-========================================= */
-
-
-/* =========================================
-   WIFI ICON
-========================================= */
-
-.wifi-icon {
-    width: 25px;
-    height: 25px;
-    flex-shrink: 0;
-
-    display: block;
-
-    color: #aaaaaa;
-}
-
-/* LOW SIGNAL - RED */
-.wifi-low .wifi-icon {
-    color: #ff5b50;
-}
-
-/* MEDIUM SIGNAL - ORANGE */
-.wifi-medium .wifi-icon {
-    color: #ffad45;
-}
-
-/* GOOD SIGNAL - GREEN */
-.wifi-good .wifi-icon {
-    color: #55d68b;
-}
-
-/* UNKNOWN SIGNAL - GREY */
-.wifi-unknown .wifi-icon {
-    color: #aaaaaa;
-}
-
-.wifi-low .wifi-indicator {
-    background: #ff5b50;
-}
-
-.wifi-medium .wifi-indicator {
-    background: #ffad45;
-}
-
-.wifi-good .wifi-indicator {
-    background: #55d68b;
-}
-
-.wifi-unknown .wifi-indicator {
-    background: #aaaaaa;
-}
-
-
-@keyframes wifi-pulse {
-
-    0%,
-    100% {
-        opacity: 1;
-        box-shadow: 0 0 0 0 currentColor;
-    }
-
-    50% {
-        opacity: 0.65;
-        box-shadow: 0 0 0 5px transparent;
-    }
-}
-
-/* =========================================
-   CLOCK
-========================================= */
+/* =========================
+   CENTER CLOCK
+========================= */
 
 .header-center {
+    grid-column: 2;
+    justify-self: center;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 3px;
+    min-width: 0;
+
     text-align: center;
+    white-space: nowrap;
 }
 
 .clock {
-    color: #fff8ef;
-
-    font-size: 25px;
+    color: var(--cream);
+    font-size: 16px;
     font-weight: 800;
-    letter-spacing: 1px;
+    letter-spacing: .5px;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
 }
 
 .date {
-    margin-top: 3px;
-
-    color: #d1b9a4;
-
-    font-size: 11px;
+    color: #e0c8b0;
+    font-size: 8px;
     font-weight: 600;
 }
 
-/* =========================================
-   HEADER RIGHT - ALL BUTTONS
-========================================= */
+/* =========================
+   HEADER RIGHT
+========================= */
 
 .header-right {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 8px;
+    grid-column: 3;
+    justify-self: end;
 
-    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+
+    min-width: 0;
+    flex-wrap: nowrap;
 }
 
 .machine-status {
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
 
-    font-size: 9px;
+    padding: 6px 7px;
+    border-radius: 8px;
+
+    background: rgba(17, 11, 7, .47);
+    border: 1px solid rgba(255, 255, 255, .15);
+
+    font-size: 8px;
     font-weight: 800;
-    letter-spacing: 0.7px;
+    letter-spacing: .4px;
     white-space: nowrap;
 }
 
 .status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
+    width: 7px;
+    height: 7px;
     flex-shrink: 0;
-}
-
-.status-online .status-dot {
-    background: #4cdb91;
-    box-shadow: 0 0 9px #4cdb91;
-}
-
-.status-offline .status-dot {
-    background: #ff5b50;
-    box-shadow: 0 0 9px #ff5b50;
+    border-radius: 50%;
 }
 
 .status-online {
-    color: #7de6aa;
+    color: #80e7a8;
+}
+
+.status-online .status-dot {
+    background: var(--green);
+    box-shadow: 0 0 7px rgba(85, 214, 139, .8);
 }
 
 .status-offline {
-    color: #ff8b80;
+    color: #ff938c;
 }
 
-.maintenance-button {
-    min-height: 48px;
-    padding: 5px 12px;
+.status-offline .status-dot {
+    background: var(--red);
+    box-shadow: 0 0 7px rgba(255, 91, 80, .7);
+}
 
-    display: flex;
+/* =========================
+   HEADER BUTTONS
+========================= */
+
+.home-screen .header-right button.wifi-button,
+.home-screen .header-right button.header-button,
+.home-screen .header-right button.maintenance-button {
+    -webkit-appearance: none;
+    appearance: none;
+
+    min-height: 44px;
+    height: 44px;
+    padding: 5px 8px;
+
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 9px;
+    gap: 5px;
 
-    border: 1px solid #d58b4d70;
-    border-radius: 11px;
+    border: 1px solid rgba(228, 166, 108, .75);
+    border-radius: 10px;
 
-    background: linear-gradient(135deg, #67432c, #432819);
-    color: white;
+    background:
+        linear-gradient(135deg,
+            rgba(144, 86, 48, .72),
+            rgba(69, 39, 24, .65));
+
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+
+    color: var(--cream);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
 
     white-space: nowrap;
     cursor: pointer;
+
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .3);
+
+    transition:
+        background .2s ease,
+        border-color .2s ease,
+        transform .2s ease;
 }
 
-.maintenance-icon {
-    font-size: 22px;
+.home-screen .header-right button.wifi-button:hover,
+.home-screen .header-right button.header-button:hover,
+.home-screen .header-right button.maintenance-button:hover {
+    background:
+        linear-gradient(135deg,
+            rgba(173, 108, 62, .85),
+            rgba(96, 55, 34, .78));
+
+    border-color: var(--coffee-gold);
 }
 
-.maintenance-button span:last-child {
+.home-screen .header-right button:active {
+    transform: scale(.97);
+}
+
+.wifi-icon {
+    width: 21px;
+    height: 21px;
+    display: block;
+    flex-shrink: 0;
+}
+
+.wifi-details {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 3px;
     text-align: left;
 }
 
+.wifi-details strong,
 .maintenance-button strong {
-    font-size: 9px;
-    letter-spacing: 0.6px;
+    color: var(--cream);
+    font-size: 10px;
+    font-weight: 800;
 }
 
+.wifi-details small,
 .maintenance-button small {
-    color: #d8bda5;
+    color: #e0c8b0;
     font-size: 9px;
+    font-weight: 500;
 }
 
-/* =========================================
-   TOAST RESERVED SPACE
-========================================= */
+.wifi-button.wifi-good .wifi-icon {
+    color: var(--green);
+}
 
-.notification-space {
-    min-height: 22px;
+.wifi-button.wifi-medium .wifi-icon {
+    color: var(--amber);
+}
 
-    display: flex;
+.wifi-button.wifi-low .wifi-icon {
+    color: var(--red);
+}
+
+.wifi-button.wifi-unknown .wifi-icon {
+    color: #aaa;
+}
+
+.wifi-indicator {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #aaa;
+}
+
+.wifi-good .wifi-indicator {
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+}
+
+.wifi-medium .wifi-indicator {
+    background: var(--amber);
+}
+
+.wifi-low .wifi-indicator {
+    background: var(--red);
+}
+
+.button-icon {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    font-size: 21px;
+    line-height: 1;
+}
+
+.maintenance-button>span:last-child {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+}
+
+.maintenance-icon {
+    font-size: 19px;
+    flex-shrink: 0;
+}
+
+/* =========================
+   NOTIFICATIONS
+========================= */
+
+.notification-space {
+    width: 100%;
+    min-height: 8px;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
 }
 
 .notification {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 5px 12px;
+    border-radius: 7px;
     font-size: 10px;
     font-weight: 700;
 }
 
 .cleaning-notice {
-    color: #ffc36f;
+    color: #ffcf8c;
+    background: rgba(85, 48, 27, .55);
+    border: 1px solid rgba(228, 166, 108, .45);
+    backdrop-filter: blur(8px);
 }
 
-/* =========================================
+/* =========================
    TEMPERATURE SECTION
-========================================= */
+========================= */
 
 .temperature-section {
+    width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
 .section-heading {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
 }
 
 .section-eyebrow {
-    color: #d49a68;
+    display: block;
+    margin-bottom: 3px;
 
-    font-size: 9px;
+    color: #e4a66c;
+    font-size: 8px;
     font-weight: 800;
-    letter-spacing: 1.6px;
+    letter-spacing: 1.5px;
 }
 
 .section-heading h2 {
-    margin: 2px 0 0;
-
-    color: #fff6eb;
-
+    margin: 0;
+    color: var(--cream);
     font-size: 17px;
-    font-weight: 750;
+    font-weight: 800;
 }
 
+/* =========================
+   LIVE BADGE
+========================= */
+
 .live-label {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
 
-    color: #80e4aa;
+    padding: 6px 10px;
+    border-radius: 7px;
 
+    color: #80e7a8;
     font-size: 9px;
     font-weight: 800;
     letter-spacing: 1px;
+
+    background: rgba(31, 55, 38, .55);
+    border: 1px solid rgba(85, 214, 139, .35);
+
+    backdrop-filter: blur(8px);
 }
 
 .live-dot {
     width: 7px;
     height: 7px;
-
     border-radius: 50%;
-    background: #5de69b;
 
-    animation: live-pulse 1.5s infinite;
+    background: var(--green);
+    box-shadow: 0 0 7px var(--green);
 }
 
-@keyframes live-pulse {
-    50% {
-        opacity: 0.35;
-    }
-}
-
-/* FOUR TEMPERATURE CARDS IN ONE ROW */
+/* =========================
+   TEMPERATURE GRID
+========================= */
 
 .temperature-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 13px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
 }
+
+/* Actual temperature cards */
 
 .temperature-card {
     min-width: 0;
-    min-height: 137px;
-    padding: 13px 15px;
+    min-height: 100px;
+
+    padding: 9px 12px;
 
     display: flex;
     flex-direction: column;
     justify-content: space-between;
 
-    border: 1px solid #ffffff16;
-    border-radius: 14px;
+    border-radius: 12px;
 
-    background: linear-gradient(145deg, #ffffff15, #ffffff07);
+    /* Translucent coffee-brown glass */
+    background:
+        linear-gradient(145deg,
+            rgba(101, 60, 38, .53),
+            rgba(38, 22, 15, .42));
 
-    box-shadow: 0 5px 14px #0002;
+    border: 1px solid rgba(228, 166, 108, .43);
 
-    transition: transform 0.2s ease;
+    backdrop-filter: blur(9px) saturate(135%);
+    -webkit-backdrop-filter: blur(9px) saturate(135%);
+
+    box-shadow:
+        0 5px 16px rgba(0, 0, 0, .27),
+        inset 0 1px 0 rgba(255, 255, 255, .09);
+
+    transition:
+        transform .2s ease,
+        border-color .2s ease;
 }
 
-.temperature-card:active {
-    transform: scale(0.98);
+.temperature-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(228, 166, 108, .8);
 }
 
 .temperature-top {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    gap: 5px;
 }
 
 .temperature-icon {
-    width: 32px;
-    height: 32px;
-
-    display: grid;
-    place-items: center;
-
-    border-radius: 9px;
-    background: #ffffff12;
-
-    font-size: 19px;
+    font-size: 21px;
 }
 
 .temperature-label {
-    color: #d9c8b8;
-
+    color: #eed6bf;
     font-size: 10px;
-    font-weight: 850;
-    letter-spacing: 1px;
+    font-weight: 800;
+    letter-spacing: .8px;
 }
 
 .temperature-value {
-    margin-top: 7px;
-
+    margin: 5px 0;
     color: #fff8ef;
 
-    font-size: clamp(20px, 2.8vw, 29px);
-    font-weight: 850;
-    letter-spacing: -0.7px;
-
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: -.7px;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
+
+    text-shadow: 0 2px 5px rgba(0, 0, 0, .55);
 }
 
 .temperature-footer {
-    color: #bba999;
-    font-size: 10px;
+    color: #dfc3a9;
+    font-size: 9px;
+    font-weight: 500;
 }
 
+/* Keep the individual card accents */
+
 .milk-card {
-    border-bottom: 3px solid #e3b5a0;
+    border-top: 3px solid #d7b9a0;
 }
 
 .water-card {
-    border-bottom: 3px solid #7bbce4;
+    border-top: 3px solid #70bde8;
 }
 
 .decoction-card {
-    border-bottom: 3px solid #d58b4d;
+    border-top: 3px solid var(--coffee-orange);
 }
 
 .warmth-card {
-    border-bottom: 3px solid #e7bd64;
+    border-top: 3px solid #e6a35c;
 }
 
-/* =========================================
-   DECOCTION STRENGTH
-========================================= */
+/* =========================
+   DECOCTION STRENGTH GLASS
+========================= */
 
 .strength-section {
-    min-height: 72px;
-    padding: 10px 17px;
+    width: 100%;
+    min-height: 58px;
+
+    padding: 8px 14px;
 
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
 
-    border: 1px solid #d58b4d40;
-    border-radius: 13px;
+    flex-shrink: 0;
+    border-radius: 12px;
 
-    background: linear-gradient(100deg, #66432d, #3c281d);
+    background:
+        linear-gradient(110deg,
+            rgba(122, 72, 43, .59),
+            rgba(48, 28, 19, .48));
+
+    border: 1px solid rgba(228, 166, 108, .52);
+
+    backdrop-filter: blur(11px) saturate(140%);
+    -webkit-backdrop-filter: blur(11px) saturate(140%);
+
+    box-shadow:
+        0 4px 14px rgba(0, 0, 0, .24),
+        inset 0 1px 0 rgba(255, 255, 255, .1);
 }
 
 .strength-left {
     display: flex;
     align-items: center;
-    gap: 13px;
+    gap: 12px;
 }
 
 .strength-icon {
-    width: 43px;
-    height: 43px;
+    width: 38px;
+    height: 38px;
 
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
-    border-radius: 12px;
-    background: #ffffff13;
+    border-radius: 11px;
+    color: var(--cream);
+    font-size: 23px;
 
-    font-size: 24px;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .2);
 }
 
 .strength-eyebrow {
-    color: #e4b68b;
+    display: block;
+    margin-bottom: 3px;
 
-    font-size: 9px;
+    color: #f4bb88;
+    font-size: 8px;
     font-weight: 800;
     letter-spacing: 1.2px;
 }
 
 .strength-left h2 {
-    margin: 4px 0 0;
-
-    color: white;
-
-    font-size: 15px;
-    font-weight: 750;
+    margin: 0;
+    color: var(--cream);
+    font-size: 14px;
+    font-weight: 800;
 }
 
 .strength-value {
     color: #ffd09f;
-
     font-size: 25px;
-    font-weight: 850;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, .4);
 }
 
-/* =========================================
-   ADVERTISEMENT
-========================================= */
+/* =========================
+   ADVERTISEMENT GLASS
+========================= */
 
 .advertisement {
     position: relative;
 
-    min-height: 104px;
-    flex: 1;
-    overflow: hidden;
+    width: 100%;
+    min-height: 60px;
+    height: auto;
 
-    padding: 13px 20px;
+    padding: 12px 18px;
 
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 14px;
+    flex: 1 1 0;
 
-    border: 1px solid #d58b4d55;
-    border-radius: 14px;
+    overflow: hidden;
+    border-radius: 13px;
 
     background:
-        radial-gradient(circle at 85% 50%, #b7764135, transparent 35%),
-        linear-gradient(105deg, #f2dfc9, #d7aa7d);
+        linear-gradient(115deg,
+            rgba(124, 76, 46, .48),
+            rgba(44, 26, 17, .39));
 
-    color: #392317;
+    border: 1px solid rgba(228, 166, 108, .36);
+
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+
+    box-shadow:
+        0 5px 16px rgba(0, 0, 0, .23),
+        inset 0 1px 0 rgba(255, 255, 255, .09);
 }
 
 .ad-icon {
-    width: 47px;
-    height: 47px;
-
-    display: grid;
-    place-items: center;
-
+    width: 42px;
+    height: 42px;
     flex-shrink: 0;
 
-    border-radius: 13px;
-    background: #704328;
-    color: #ffe4c7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
-    font-size: 27px;
+    border-radius: 12px;
+
+    color: #fff8ef;
+    font-size: 25px;
+
+    background:
+        linear-gradient(135deg,
+            rgba(176, 109, 63, .78),
+            rgba(67, 40, 25, .8));
+
+    border: 1px solid rgba(228, 166, 108, .38);
 }
 
 .ad-content {
@@ -596,196 +801,198 @@
 }
 
 .ad-label {
-    color: #795034;
+    display: block;
+    margin-bottom: 3px;
 
-    font-size: 9px;
+    color: #e4a66c;
+    font-size: 8px;
     font-weight: 900;
     letter-spacing: 1.5px;
 }
 
 .ad-content h2 {
-    margin: 3px 0;
+    margin: 0 0 3px;
 
-    font-size: 19px;
+    color: #fff8ef;
+    font-size: 18px;
     font-weight: 900;
+
+    text-shadow: 0 2px 4px rgba(0, 0, 0, .42);
 }
 
 .ad-content p {
     margin: 0;
-
-    color: #76533b;
-
+    color: #e5cbb2;
     font-size: 10px;
+    font-weight: 600;
 }
 
 .ad-decoration {
     position: absolute;
     right: 18px;
-    bottom: -11px;
+    top: 50%;
 
-    color: #603c2720;
+    transform: translateY(-50%);
 
-    font-size: 46px;
-    font-weight: 950;
+    color: rgba(255, 218, 178, .12);
+    font-size: 42px;
+    font-weight: 900;
     letter-spacing: 3px;
+
+    pointer-events: none;
 }
 
-/* =========================================
+/* =========================
    FOOTER
-========================================= */
+========================= */
 
 .home-footer {
+    width: 100%;
     min-height: 15px;
+    flex-shrink: 0;
 
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
 
-    color: #a58e7a;
+    padding: 0 3px;
 
+    color: #e0b894;
     font-size: 8px;
     font-weight: 700;
-    letter-spacing: 1px;
+    letter-spacing: .7px;
+
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .65);
 }
 
-/* =========================================
-   SMALLER SCREENS
-========================================= */
+/* =========================
+   FOCUS
+========================= */
 
-@media (max-width: 1100px) {
+.home-screen button:focus-visible {
+    outline: 2px solid #ffd09f;
+    outline-offset: 3px;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (max-width: 900px) {
+    .machine-status {
+        display: none;
+    }
+}
+
+@media (max-width: 760px) {
+
     .home-screen {
-        padding: 10px 12px;
+        padding: 8px;
         gap: 7px;
+        overflow-y: auto;
     }
 
     .home-header {
-        grid-template-columns: 1fr 0.7fr 2fr;
+        height: 56px;
+        min-height: 56px;
+        gap: 4px;
+        padding: 5px;
     }
 
     .brand {
-        min-width: auto;
+        gap: 5px;
+    }
+
+    .brand-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 18px;
     }
 
     .brand-details h1 {
-        font-size: 17px;
+        font-size: 13px;
     }
 
     .brand-details span {
+        font-size: 5px;
+        letter-spacing: .5px;
+    }
+
+    .clock {
+        font-size: 12px;
+    }
+
+    .date {
         font-size: 7px;
     }
 
     .header-right {
-        gap: 5px;
+        gap: 3px;
     }
 
-    .machine-status {
-        font-size: 8px;
+    .home-screen .header-right button.wifi-button,
+    .home-screen .header-right button.header-button,
+    .home-screen .header-right button.maintenance-button {
+        min-height: 38px;
+        height: 38px;
+        padding: 4px;
     }
 
-    .header-button {
-        padding: 0 8px;
-        font-size: 10px;
+    .wifi-details,
+    .maintenance-button>span:last-child {
+        display: none;
     }
 
-    .wifi-button {
-        min-width: 85px;
-        padding: 5px 7px;
-        gap: 5px;
+    .wifi-icon {
+        width: 19px;
+        height: 19px;
     }
 
-    .maintenance-button {
-        padding: 5px 8px;
+    .button-icon,
+    .maintenance-icon {
+        font-size: 19px;
     }
 
     .temperature-grid {
-        gap: 7px;
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
     }
 
     .temperature-card {
-        padding: 10px;
-        min-height: 125px;
+        min-height: 100px;
     }
 
-    .temperature-label {
-        font-size: 8px;
+    .advertisement {
+        flex: none;
     }
 
-    .temperature-footer {
-        font-size: 8px;
+    .ad-decoration {
+        display: none;
     }
 
-    .clock {
-        font-size: 20px;
+    .home-footer {
+        font-size: 7px;
     }
 }
 
 
-/* =========================================
-   MATCH ALL THREE HEADER BUTTONS
-========================================= */
-
-.home-screen .header-right .wifi-button,
-.home-screen .header-right .settings-button,
-.home-screen .header-right .maintenance-button {
-    min-height: 48px;
-    padding: 5px 13px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-
-    border: 1px solid #d58b4d70 !important;
-    border-radius: 11px;
-
-    background: linear-gradient(135deg, #67432c, #432819) !important;
-    color: #fff8ef !important;
-
-    font-family: "Segoe UI", Arial, sans-serif;
-    font-size: 11px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-
-    box-shadow: 0 3px 9px #0002;
-    transition: background 0.2s ease, transform 0.2s ease;
+/* Slightly sharper coffee background */
+.home-screen::before {
+    filter: blur(2px);
 }
 
-.home-screen .header-right .wifi-button:hover,
-.home-screen .header-right .settings-button:hover,
-.home-screen .header-right .maintenance-button:hover {
-    background: linear-gradient(135deg, #805638, #563522) !important;
+/* Improve advertisement readability */
+.home-screen .advertisement {
+    background: linear-gradient(110deg,
+            rgba(92, 51, 30, 0.76),
+            rgba(45, 25, 16, 0.66));
 }
 
-.home-screen .header-right .wifi-button:active,
-.home-screen .header-right .settings-button:active,
-.home-screen .header-right .maintenance-button:active {
-    transform: scale(0.96);
+/* Brighter small labels */
+.home-screen .temperature-footer {
+    color: #f0d8c2;
 }
 
-/* Keep all three icons consistent */
-.home-screen .header-right .button-icon,
-.home-screen .header-right .wifi-icon,
-.home-screen .header-right .maintenance-icon {
-    width: 23px;
-    height: 23px;
-    font-size: 21px;
-    flex-shrink: 0;
-}
-
-/* Keep Wi-Fi signal colours */
-.home-screen .header-right .wifi-low .wifi-icon {
-    color: #ff5b50;
-}
-
-.home-screen .header-right .wifi-medium .wifi-icon {
-    color: #ffad45;
-}
-
-.home-screen .header-right .wifi-good .wifi-icon {
-    color: #55d68b;
-}
-
-.home-screen .header-right .wifi-unknown .wifi-icon {
-    color: #aaaaaa;
+.home-screen .ad-content p {
+    color: #f5dfcb;
 }

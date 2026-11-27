@@ -1,36 +1,414 @@
-/* Design tokens. Panel is 1024x600 (~170 PPI): keep touch targets >= 60px. */
+/* =========================================================
+   GEMINI AUTOMATIC COFFEE MACHINE
+   GLOBAL DESIGN SYSTEM
+   Panel Resolution: 1024 x 600
+   ========================================================= */
+
+/* ================= DESIGN TOKENS ================= */
+
 :root {
   --bg: #1b1410;
   --surface: #2a1f19;
   --surface-2: #3a2c23;
+  --surface-3: #453429;
+
   --text: #f5ece3;
   --muted: #b9a999;
+
   --accent: #d9a066;
+  --accent-hover: #e7b47e;
+
   --ok: #6cc070;
   --warn: #e8b04a;
   --err: #e5604f;
+
+  --border: rgba(217, 160, 102, 0.18);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+
   --radius: 14px;
+  --radius-sm: 9px;
+
   --tap: 60px;
+
   font-size: 20px;
+  color-scheme: dark;
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+
+/* ================= GLOBAL RESET ================= */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+  height: auto;
+
+  background: var(--bg);
+  color: var(--text);
+
   font-family: system-ui, "Segoe UI", Roboto, sans-serif;
-  -webkit-user-select: none; user-select: none; touch-action: manipulation; overflow: hidden; cursor: none; }
-body.dev-cursor { cursor: auto; }
-h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
-h2 { font-size: 1.2rem; margin: 0 0 .5rem; }
-.screen { width: 100vw; height: 100vh; padding: 20px 28px; display: flex; flex-direction: column; gap: 16px; }
-.row { display: flex; gap: 16px; align-items: center; }
-.grow { flex: 1; }
-.grid { display: grid; gap: 16px; }
-.muted { color: var(--muted); }
-button.btn { min-height: var(--tap); min-width: var(--tap); padding: 0 24px; border: 0; border-radius: var(--radius);
-  background: var(--surface-2); color: var(--text); font-size: 1rem; font-weight: 600; }
-button.btn:active:not(:disabled) { filter: brightness(1.25); transform: scale(.98); }
-button.btn:disabled { opacity: .4; }
-button.btn.primary { background: var(--accent); color: #2a1a0b; }
-button.btn.danger { background: var(--err); color: #fff; }
-.msg { min-height: 1.6rem; }
-.msg.error { color: var(--err); }
-.msg.ok { color: var(--ok); }
+
+  -webkit-user-select: none;
+  user-select: none;
+
+  touch-action: manipulation;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  cursor: auto;
+}
+
+app-root {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+  height: auto;
+  overflow: visible;
+}
+
+/* ================= TYPOGRAPHY ================= */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text);
+  margin-top: 0;
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin-bottom: 0.5rem;
+}
+
+h2 {
+  font-size: 1.2rem;
+  margin-bottom: 0.5rem;
+}
+
+p {
+  color: var(--muted);
+}
+
+small {
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* ================= COMMON PAGE LAYOUT ================= */
+
+.screen {
+  width: 100%;
+  min-height: 100vh;
+  height: auto;
+
+  padding: 20px 28px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  overflow: visible;
+}
+
+.row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.grow {
+  flex: 1;
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+}
+
+/* ================= COMMON CARDS ================= */
+
+.card,
+.panel,
+.settings-card {
+  background: var(--surface);
+  color: var(--text);
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  box-shadow: var(--shadow);
+}
+
+/* ================= BUTTONS ================= */
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button.btn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+
+  padding: 0 24px;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  background: var(--surface-2);
+  color: var(--text);
+
+  font-size: 1rem;
+  font-weight: 600;
+
+  transition: 0.2s ease;
+}
+
+button.btn:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+button.btn:active:not(:disabled) {
+  filter: brightness(1.25);
+  transform: scale(0.98);
+}
+
+button.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button.btn.primary {
+  background: var(--accent);
+  color: #2a1a0b;
+  border-color: var(--accent);
+}
+
+button.btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+button.btn.danger {
+  background: var(--err);
+  color: #fff;
+  border-color: var(--err);
+}
+
+/* ================= INPUT FIELDS ================= */
+
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+
+  padding: 12px 14px;
+
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(217, 160, 102, 0.15);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ================= STATUS MESSAGES ================= */
+
+.msg {
+  min-height: 1.6rem;
+}
+
+.msg.error {
+  color: var(--err);
+}
+
+.msg.ok {
+  color: var(--ok);
+}
+
+.msg.warning {
+  color: var(--warn);
+}
+
+/* ================= COMMON PAGE FOOTER ================= */
+
+.page-footer {
+  margin-top: auto;
+  padding: 20px 0;
+
+  text-align: center;
+
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* ================= SCROLLBAR ================= */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--surface-3);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* ================= RESPONSIVE ================= */
+
+@media (max-width: 700px) {
+  .screen {
+    padding: 16px;
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ================= DEVELOPMENT CURSOR ================= */
+
+body.dev-cursor {
+  cursor: auto;
+}
+
+
+/* =========================================================
+   GEMINI HOME - HEADER BUTTON RESTORATION
+   Applies only to Wi-Fi, Settings and Maintenance
+========================================================= */
+
+html body app-root .home-screen .header-right button.header-action {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+
+  box-sizing: border-box !important;
+  min-height: 50px !important;
+  height: 50px !important;
+
+  padding: 6px 13px !important;
+
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+
+  border: 1px solid #d58b4d !important;
+  border-radius: 11px !important;
+
+  background: linear-gradient(135deg,
+      #67432c,
+      #432819) !important;
+
+  color: #fff8ef !important;
+
+  font-family: "Segoe UI", Arial, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+
+  white-space: nowrap !important;
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.3) !important;
+
+  cursor: pointer !important;
+}
+
+html body app-root .home-screen .header-right button.header-action:hover {
+  background: linear-gradient(135deg,
+      #805638,
+      #563522) !important;
+  border-color: #e4a66c !important;
+}
+
+html body app-root .home-screen .header-right button.header-action:active {
+  transform: scale(0.96) !important;
+}
+
+html body app-root .home-screen .header-right button.header-action .header-icon {
+  font-size: 21px !important;
+}
+
+html body app-root .home-screen .header-right button.header-action .button-details {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  text-align: left !important;
+}
+
+html body app-root .home-screen .header-right button.header-action .button-details strong {
+  color: #fff8ef !important;
+  font-size: 10px !important;
+}
+
+html body app-root .home-screen .header-right button.header-action .button-details small {
+  color: #d8bda5 !important;
+  font-size: 9px !important;
+}
+
+html body app-root .home-screen .header-right button.header-action .wifi-icon {
+  width: 24px !important;
+  height: 24px !important;
+  color: #55d68b;
+}
+
+html body app-root .home-screen .header-right button.wifi-low .wifi-icon {
+  color: #ff5b50 !important;
+}
+
+html body app-root .home-screen .header-right button.wifi-medium .wifi-icon {
+  color: #ffad45 !important;
+}
+
+html body app-root .home-screen .header-right button.wifi-good .wifi-icon {
+  color: #55d68b !important;
+}
+
+html body app-root .home-screen .header-right button.wifi-unknown .wifi-icon {
+  color: #aaa !important;
+}
+
+@media (max-width: 1100px) {
+  html body app-root .home-screen .header-right button.header-action {
+    min-height: 46px !important;
+    height: 46px !important;
+    padding: 5px 9px !important;
+    gap: 6px !important;
+  }
+}
