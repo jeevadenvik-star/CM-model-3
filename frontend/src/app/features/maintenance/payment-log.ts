@@ -1,18 +1,23 @@
-
 import { CommonModule } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   Component,
-  OnInit,
+  ElementRef,
   OnDestroy,
+  OnInit,
+  ViewChild,
   inject,
   signal
 } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+
 import { StoreService } from '../../core/store.service';
 
 type PaymentStatus = 'PAID' | 'FREE' | 'FAILED' | 'PENDING';
+type StatusFilter = PaymentStatus | 'ALL';
+type DateTarget = 'from' | 'to';
 
 type QuickFilter =
   | 'TODAY'
@@ -24,6 +29,7 @@ type QuickFilter =
 
 interface SalesRecord {
   id: string;
+  timestamp: number;
   date: string;
   time: string;
   coffeeType: string;
@@ -36,13 +42,11 @@ interface CalendarDay {
   date: Date;
   value: string;
   dayNumber: number;
-  selected: boolean;
-  today: boolean;
+  outsideMonth: boolean;
 }
 
 interface PaymentSettingsResponse {
   upi_enabled: boolean;
-  prices: Record<string, number>;
 }
 
 interface BackendOrder {
@@ -67,2666 +71,1050 @@ interface OrderHistoryResponse {
   selector: 'app-payment-log',
   standalone: true,
   imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.Default,
 
   template: `
     <main class="sales-page">
 
-      <!-- =========================================
-           GEMINI SHARED GLASS HEADER
-      ========================================= -->
-
-      <header class="gemini-header">
-
+      <!-- Header -->
+      <header class="gemini-header raised">
         <div class="gemini-brand">
-          <div class="gemini-brand-icon">☕</div>
-
-          <div class="gemini-brand-details">
+          <div class="brand-icon" aria-hidden="true">☕</div>
+          <div class="brand-details">
             <h1>GEMINI</h1>
             <span>AUTOMATIC COFFEE MACHINE</span>
           </div>
         </div>
 
-        <div class="gemini-header-center">
-          <div class="gemini-clock">{{ timeText() }}</div>
-          <div class="gemini-date">{{ dateText() }}</div>
+        <div class="header-clock">
+          <strong>{{ timeText() }}</strong>
+          <small>{{ dateText() }}</small>
         </div>
 
-        <div class="gemini-header-right">
+        <div class="header-controls">
+          <span
+            class="machine-badge"
+            [class.online]="store.controllerOnline()"
+            [class.offline]="!store.controllerOnline()">
+            <span class="status-dot"></span>
+            {{ store.controllerOnline() ? 'CONNECTED' : 'DISCONNECTED' }}
+          </span>
 
-          <div
-            class="gemini-machine-status"
-            [class.status-online]="store.controllerOnline()"
-            [class.status-offline]="!store.controllerOnline()">
-
-            <span class="gemini-status-dot"></span>
-
-            {{ store.controllerOnline()
-              ? 'CONNECTED'
-              : 'DISCONNECTED' }}
-          </div>
-
-          <!-- WI-FI -->
           <button
-            class="gemini-wifi-button"
+            type="button"
+            class="header-button"
             [class.wifi-good]="wifiLevel === 'good'"
             [class.wifi-medium]="wifiLevel === 'medium'"
             [class.wifi-low]="wifiLevel === 'low'"
-            [class.wifi-unknown]="wifiLevel === 'unknown'"
-            type="button"
             (click)="openWifi()">
-
             <svg
-              class="gemini-wifi-icon"
+              class="wifi-icon"
               viewBox="0 0 24 24"
               fill="none"
               aria-hidden="true">
-
               <path
-                d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5"
+                d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5
+                   M5.5 12C9 8.8 15 8.8 18.5 12
+                   M9 15.5C10.7 14 13.3 14 15 15.5"
                 stroke="currentColor"
                 stroke-width="2"
                 stroke-linecap="round"/>
-
-              <path
-                d="M5.5 12C9 8.8 15 8.8 18.5 12"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"/>
-
-              <path
-                d="M9 15.5C10.7 14 13.3 14 15 15.5"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"/>
-
-              <circle
-                cx="12"
-                cy="19"
-                r="1.5"
-                fill="currentColor"/>
+              <circle cx="12" cy="19" r="1.5" fill="currentColor"/>
             </svg>
-
-            <span class="gemini-wifi-details">
+            <span class="button-details">
               <strong>WI-FI</strong>
               <small>{{ wifiText }}</small>
             </span>
-
-            <span class="gemini-wifi-indicator"></span>
           </button>
 
-          <!-- REFRESH -->
           <button
-            class="gemini-header-button"
+            class="header-button"
             type="button"
-            [disabled]="loading"
+            [disabled]="loading || paymentSaving"
             (click)="refresh()">
-
-            <span class="gemini-button-icon">↻</span>
-
-            <span class="header-button-details">
+            <span class="refresh-icon" aria-hidden="true">↻</span>
+            <span class="button-details">
               <strong>REFRESH</strong>
               <small>Sales records</small>
             </span>
           </button>
-
         </div>
       </header>
 
-      <!-- =========================================
-           SCROLLABLE PAGE CONTENT
-      ========================================= -->
-
+      <!-- Scrollable middle -->
       <div class="sales-content">
-
-        <!-- PAGE TITLE -->
         <div class="page-heading">
-
           <div class="heading-left">
-
-            <div class="heading-icon">📊</div>
-
+            <div class="icon-box" aria-hidden="true">📊</div>
             <div>
-              <span class="eyebrow">
-                MACHINE MANAGEMENT
-              </span>
-
+              <span class="eyebrow">MACHINE MANAGEMENT</span>
               <h2>Sales Log</h2>
-
-              <p>
-                Review coffee dispensing and payment records
-              </p>
+              <p>Review coffee dispensing and payment records.</p>
             </div>
-
           </div>
-
-          <span class="page-badge">
-            SALES MANAGEMENT
-          </span>
+          <span class="page-badge">SALES MANAGEMENT</span>
         </div>
 
-        <!-- STATUS MESSAGES -->
         @if (message) {
-
           <div
-            class="status-message"
-            [class.error]="messageType === 'error'"
-            [class.success]="messageType === 'success'">
-
-            <span class="message-icon">
-              {{ messageType === 'error' ? '⚠' : '✓' }}
-            </span>
-
-            <span class="message-content">
-              {{ message }}
-            </span>
-
+            class="notice raised"
+            role="status"
+            [class.notice-error]="messageType === 'error'"
+            [class.notice-success]="messageType === 'success'">
+            <span aria-hidden="true">{{ messageType === 'error' ? '⚠' : '✓' }}</span>
+            <span class="notice-text">{{ message }}</span>
             <button
+              class="square-button"
               type="button"
-              class="message-close"
               aria-label="Dismiss message"
               (click)="clearMessage()">
               ×
             </button>
-
           </div>
         }
 
-        <!-- =========================================
-             PAYMENT CONFIGURATION
-        ========================================= -->
-
-        <section class="settings-card payment-card">
-
+        <!-- Payment configuration -->
+        <section class="panel raised payment-panel">
           <div class="payment-info">
-
-            <div class="payment-icon">💳</div>
-
+            <div class="icon-box" aria-hidden="true">💳</div>
             <div>
-              <span class="eyebrow">
-                PAYMENT CONFIGURATION
-              </span>
-
+              <span class="eyebrow">PAYMENT CONFIGURATION</span>
               <h2>Payment Required</h2>
-
-              <p>
-                Control whether customers must pay before
-                coffee is dispensed.
-              </p>
+              <p>Control whether customers must pay before dispensing.</p>
             </div>
-
           </div>
 
           <div class="payment-control">
-
-            <div class="payment-status">
-
+            <div class="payment-state">
               <strong
-                [class.payment-enabled]="paymentRequired"
-                [class.payment-disabled]="!paymentRequired">
-
-                {{ paymentLoaded
-                  ? (paymentRequired ? 'PAYMENT ON' : 'PAYMENT OFF')
-                  : 'LOADING' }}
+                [class.text-green]="paymentRequired === true"
+                [class.text-amber]="paymentRequired === false">
+                @if (paymentSaving) {
+                  SAVING
+                } @else if (paymentLoading) {
+                  LOADING
+                } @else if (paymentRequired === null) {
+                  UNAVAILABLE
+                } @else {
+                  {{ paymentRequired ? 'PAYMENT ON' : 'PAYMENT OFF' }}
+                }
               </strong>
 
               <small>
-                {{ !paymentLoaded
-                  ? 'Reading machine configuration'
-                  : paymentRequired
-                    ? 'Payment mandatory before dispensing'
-                    : 'Free dispensing is enabled' }}
+                @if (paymentSaving) {
+                  Waiting for confirmation
+                } @else if (paymentLoading) {
+                  Reading machine configuration
+                } @else if (paymentRequired === null) {
+                  Refresh to check the setting
+                } @else {
+                  {{ paymentRequired ? 'Payment required before dispensing' : 'Free dispensing enabled' }}
+                }
               </small>
-
             </div>
 
-            <label class="switch payment-switch">
-
+            <label class="payment-switch">
               <input
+                #paymentInput
                 type="checkbox"
-                [checked]="paymentRequired"
-                [disabled]="paymentSaving || !paymentLoaded"
-                (change)="onPaymentToggle($event)"
-                aria-label="Payment required">
-
-              <span class="switch-slider"></span>
-
+                aria-label="Payment required"
+                [checked]="paymentRequired === true"
+                [disabled]="paymentLoading || paymentSaving || paymentRequired === null"
+                (change)="onPaymentToggle(paymentInput)">
+              <span class="switch-track"></span>
             </label>
-
           </div>
 
-          <div
-            class="payment-note"
-            [class.free-mode]="!paymentRequired">
-
-            <span>
-              {{ paymentRequired ? '🔒' : '☕' }}
+          <div class="payment-note raised">
+            <span aria-hidden="true">
+              {{ paymentRequired === true ? '🔒' : paymentRequired === false ? '☕' : 'ⓘ' }}
             </span>
-
             <p>
-              {{ paymentRequired
-                ? 'Payment is required before dispensing. Successful paid transactions are recorded in the Sales Log.'
-                : 'Free dispensing is enabled. Completed orders without payment are displayed as free transactions.' }}
+              @if (paymentRequired === true) {
+                Payment is required before dispensing. Successful paid transactions appear in the Sales Log.
+              } @else if (paymentRequired === false) {
+                Free dispensing is enabled. Completed orders without payment appear as free transactions.
+              } @else {
+                The payment setting has not been confirmed by the machine.
+              }
             </p>
-
           </div>
-
         </section>
 
-        <!-- =========================================
-             SALES SUMMARY
-        ========================================= -->
-
-        <section class="summary-grid">
-
-          <article class="summary-card">
-
-            <div class="summary-icon">☕</div>
-
-            <div>
-              <span>Total Transactions</span>
-              <strong>{{ filteredRecords.length }}</strong>
-            </div>
-
+        <!-- Summary -->
+        <section class="summary-grid" aria-label="Filtered sales summary">
+          <article class="summary-box raised">
+            <div class="icon-box" aria-hidden="true">☕</div>
+            <div><small>Total Transactions</small><strong>{{ filteredRecords.length }}</strong></div>
           </article>
 
-          <article class="summary-card">
-
-            <div class="summary-icon paid-icon">₹</div>
-
-            <div>
-              <span>Paid Transactions</span>
-              <strong>{{ paidCount }}</strong>
-            </div>
-
+          <article class="summary-box raised">
+            <div class="icon-box paid-icon" aria-hidden="true">₹</div>
+            <div><small>Paid Transactions</small><strong>{{ paidCount }}</strong></div>
           </article>
 
-          <article class="summary-card">
-
-            <div class="summary-icon free-icon">🎁</div>
-
-            <div>
-              <span>Free Transactions</span>
-              <strong>{{ freeCount }}</strong>
-            </div>
-
+          <article class="summary-box raised">
+            <div class="icon-box free-icon" aria-hidden="true">🎁</div>
+            <div><small>Free Transactions</small><strong>{{ freeCount }}</strong></div>
           </article>
 
-          <article class="summary-card">
-
-            <div class="summary-icon revenue-icon">₹</div>
-
-            <div>
-              <span>Total Paid Sales</span>
-
-              <strong>
-                ₹{{ totalSales | number:'1.2-2' }}
-              </strong>
-            </div>
-
+          <article class="summary-box raised">
+            <div class="icon-box revenue-icon" aria-hidden="true">₹</div>
+            <div><small>Total Paid Sales</small><strong>₹{{ totalSales | number:'1.2-2' }}</strong></div>
           </article>
-
         </section>
 
-        <!-- =========================================
-             TRANSACTION FILTERS
-        ========================================= -->
-
-        <section class="settings-card filter-panel">
-
-          <div class="card-heading">
-
+        <!-- Filters -->
+        <section class="panel raised">
+          <div class="panel-heading">
             <div>
-              <span class="eyebrow">
-                TRANSACTION FILTERS
-              </span>
-
+              <span class="eyebrow">TRANSACTION FILTERS</span>
               <h2>Filter Transactions</h2>
-
-              <p>
-                Filter and review coffee dispensing records
-              </p>
+              <p>Choose a date range and payment status.</p>
             </div>
 
             <button
-              class="panel-refresh-btn"
               type="button"
-              [disabled]="loading"
+              [disabled]="loading || paymentSaving"
               (click)="refresh()">
-
-              {{ loading ? 'Loading...' : '↻ Refresh' }}
+              {{ loading ? 'Loading…' : '↻ Refresh' }}
             </button>
-
           </div>
 
-          <!-- QUICK FILTERS -->
-          <div class="quick-filter-section">
-
-            <span class="field-label">
-              QUICK DATE FILTERS
-            </span>
+          <div class="filter-group">
+            <span class="field-label">QUICK DATE FILTERS</span>
 
             <div class="quick-filter-grid">
-
               @for (option of quickFilters; track option.value) {
-
                 <button
                   type="button"
-                  class="quick-filter-btn"
-                  [class.active]="activeQuickFilter === option.value"
+                  [class.chosen]="activeQuickFilter === option.value"
+                  [attr.aria-pressed]="activeQuickFilter === option.value"
                   (click)="applyQuickFilter(option.value)">
-
                   {{ option.label }}
                 </button>
-
               }
-
             </div>
-
           </div>
 
-          <!-- CUSTOM DATE FILTERS -->
-          <div class="custom-range-section">
-
-            <span class="field-label">
-              CUSTOM DATE RANGE
-            </span>
+          <div class="filter-group">
+            <span class="field-label">CUSTOM DATE RANGE</span>
 
             <div class="filter-controls">
-
-              <div class="date-field">
-
-                <label>FROM DATE</label>
-
+              <div class="filter-field">
+                <label for="sales-from">From date</label>
                 <button
+                  id="sales-from"
+                  class="date-button"
                   type="button"
-                  class="date-select-btn"
-                  [class.date-selected]="fromDate"
+                  aria-haspopup="dialog"
                   (click)="openCalendar('from')">
-
-                  <span>
-                    {{ fromDate
-                      ? formatDate(fromDate)
-                      : 'Select start date' }}
-                  </span>
-
-                  <span class="calendar-icon">▦</span>
+                  <span>{{ fromDate ? formatDate(fromDate) : 'Select start date' }}</span>
+                  <span aria-hidden="true">▦</span>
                 </button>
-
               </div>
 
-              <div class="date-field">
-
-                <label>TO DATE</label>
-
+              <div class="filter-field">
+                <label for="sales-to">To date</label>
                 <button
+                  id="sales-to"
+                  class="date-button"
                   type="button"
-                  class="date-select-btn"
-                  [class.date-selected]="toDate"
+                  aria-haspopup="dialog"
                   (click)="openCalendar('to')">
-
-                  <span>
-                    {{ toDate
-                      ? formatDate(toDate)
-                      : 'Select end date' }}
-                  </span>
-
-                  <span class="calendar-icon">▦</span>
+                  <span>{{ toDate ? formatDate(toDate) : 'Select end date' }}</span>
+                  <span aria-hidden="true">▦</span>
                 </button>
-
               </div>
 
-              <div class="status-field">
-
-                <label for="paymentStatusFilter">
-                  PAYMENT STATUS
-                </label>
-
+              <div class="filter-field">
+                <label for="sales-status">Payment status</label>
                 <select
-                  id="paymentStatusFilter"
+                  #statusSelect
+                  id="sales-status"
                   [value]="statusFilter"
-                  (change)="onStatusChange($event)">
-
-                  <option value="ALL">
-                    All Transactions
-                  </option>
-
+                  (change)="onStatusChange(statusSelect.value)">
+                  <option value="ALL">All Transactions</option>
                   <option value="PAID">Paid</option>
                   <option value="FREE">Free / No Payment</option>
                   <option value="FAILED">Failed</option>
                   <option value="PENDING">Pending</option>
-
                 </select>
-
               </div>
 
-              <button
-                class="clear-btn"
-                type="button"
-                (click)="clearFilters()">
-
-                Clear Filters
-              </button>
-
+              <button type="button" (click)="clearFilters()">Clear Filters</button>
             </div>
-
           </div>
 
           <div class="filter-footer">
-
-            <span>
-              Showing
-              <strong>{{ filteredRecords.length }}</strong>
-              transaction(s)
-            </span>
-
-            <span class="active-filter-text">
-              {{ activeFilterDescription }}
-            </span>
-
+            <span>Showing <strong>{{ filteredRecords.length }}</strong> transaction(s)</span>
+            <strong>{{ activeFilterDescription }}</strong>
           </div>
-
         </section>
 
-        <!-- =========================================
-             SALES RECORDS
-        ========================================= -->
-
-        <section class="settings-card records-panel">
-
-          <div class="card-heading">
-
+        <!-- Records -->
+        <section class="panel raised">
+          <div class="panel-heading">
             <div>
-
-              <span class="eyebrow">
-                TRANSACTION HISTORY
-              </span>
-
+              <span class="eyebrow">TRANSACTION HISTORY</span>
               <h2>Dispensing Records</h2>
-
-              <p>
-                Paid and free coffee dispensing history
-              </p>
-
+              <p>Paid and free dispensing history.</p>
             </div>
-
-            <div class="card-icon">📋</div>
-
+            <div class="icon-box" aria-hidden="true">📋</div>
           </div>
 
-          <div class="records-count-row">
-
-            <span>
-              TRANSACTION RECORDS
-            </span>
-
-            <strong>
-              {{ filteredRecords.length }} RECORDS
-            </strong>
-
+          <div class="records-count">
+            <span>TRANSACTION RECORDS</span>
+            <strong>{{ filteredRecords.length }} RECORDS</strong>
           </div>
 
           @if (filteredRecords.length > 0) {
-
-            <div class="table-wrapper">
-
-              <table>
-
+            <div class="sales-table-box raised">
+              <table aria-label="Dispensing records">
                 <thead>
                   <tr>
-                    <th>Transaction ID</th>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Coffee Type</th>
-                    <th>Amount</th>
-                    <th>Payment Method</th>
-                    <th>Status</th>
+                    <th scope="col">Transaction ID</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Coffee Type</th>
+                    <th scope="col" class="numeric">Amount</th>
+                    <th scope="col">Payment Method</th>
+                    <th scope="col">Status</th>
                   </tr>
                 </thead>
-
                 <tbody>
-
                   @for (record of filteredRecords; track record.id) {
-
                     <tr>
-
-                      <td class="transaction-id">
-                        {{ record.id }}
-                      </td>
-
+                      <td class="transaction-id">{{ record.id }}</td>
+                      <td>{{ formatDate(record.date) }}</td>
+                      <td>{{ record.time }}</td>
+                      <td class="drink-name">{{ record.coffeeType }}</td>
+                      <td class="numeric">₹{{ record.amount | number:'1.2-2' }}</td>
+                      <td>{{ record.paymentMethod }}</td>
                       <td>
-                        {{ formatDate(record.date) }}
-                      </td>
-
-                      <td>
-                        {{ record.time }}
-                      </td>
-
-                      <td class="coffee-name">
-                        {{ record.coffeeType }}
-                      </td>
-
-                      <td class="amount">
-                        ₹{{ record.amount | number:'1.2-2' }}
-                      </td>
-
-                      <td>
-                        {{ record.paymentMethod }}
-                      </td>
-
-                      <td>
-
-                        <span
-                          class="status-badge"
-                          [ngClass]="record.status.toLowerCase()">
-
+                        <span class="record-status" [ngClass]="record.status.toLowerCase()">
                           {{ record.status }}
                         </span>
-
                       </td>
-
                     </tr>
-
                   }
-
                 </tbody>
-
               </table>
-
             </div>
-
           } @else {
-
-            <div class="empty-state">
-
-              <div class="empty-icon">
-                {{ loading ? '↻' : '📋' }}
-              </div>
-
+            <div class="empty-box raised">
+              <div class="icon-box" aria-hidden="true">{{ loading ? '↻' : '📋' }}</div>
               <h3>
-                {{ loading
-                  ? 'Loading Sales Records'
-                  : 'No Sales Records Found' }}
+                {{ loading ? 'Loading Sales Records' :
+                  recordsError ? 'Sales Records Unavailable' : 'No Sales Records Found' }}
               </h3>
-
               <p>
-                {{ loading
-                  ? 'Reading order history from the backend.'
-                  : 'No transactions match the current filters, or no records have been loaded.' }}
+                {{ loading ? 'Reading order history from the backend.' :
+                  recordsError ? 'Refresh to try loading the order history again.' :
+                  'No transactions match the current filters.' }}
               </p>
 
-              <button
-                type="button"
-                class="secondary-btn"
-                (click)="clearFilters()">
-                Clear Filters
-              </button>
-
+              @if (recordsError) {
+                <button type="button" [disabled]="loading || paymentSaving" (click)="refresh()">
+                  ↻ Retry
+                </button>
+              } @else if (!loading) {
+                <button type="button" (click)="clearFilters()">Clear Filters</button>
+              }
             </div>
-
           }
-
         </section>
-
       </div>
 
-      <!-- =========================================
-           MATCHING FOOTER
-      ========================================= -->
-
-      <footer class="menu-footer">
-
-        <button
-          class="footer-button"
-          type="button"
-          (click)="goBack()">
-
-          <span class="footer-icon">←</span>
-          Back
-        </button>
-
-        <span class="footer-brand">
-          GEMINI <span>•</span> COFFEE SYSTEM
-        </span>
-
-        <button
-          class="footer-button home-button"
-          type="button"
-          (click)="home()">
-
-          <span class="footer-icon">⌂</span>
-          Home
-        </button>
-
+      <footer class="page-footer">
+        <button class="footer-button" type="button" (click)="goBack()">← Back</button>
+        <span>GEMINI • COFFEE SYSTEM</span>
+        <button class="footer-button" type="button" (click)="home()">⌂ Home</button>
       </footer>
-
     </main>
 
-    <!-- =========================================
-         GLASS CALENDAR MODAL
-    ========================================= -->
+    <!-- Native modal keeps keyboard focus inside the calendar. -->
+    <dialog
+      #calendarDialog
+      class="date-dialog"
+      aria-labelledby="calendar-title"
+      (click)="onDialogClick($event)"
+      (close)="onCalendarClosed()">
 
-    @if (calendarOpen) {
+      <div class="calendar-layout">
+        <div class="calendar-side">
+          <div>
+            <span class="eyebrow">CUSTOM DATE RANGE</span>
+            <h2 id="calendar-title">
+              {{ selectedDateTarget === 'from' ? 'Select Start Date' : 'Select End Date' }}
+            </h2>
+          </div>
 
-      <div
-        class="calendar-overlay"
-        (click)="closeCalendar()">
-
-        <section
-          class="calendar-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Select transaction date"
-          (click)="$event.stopPropagation()">
-
-          <header class="calendar-modal-header">
-
-            <div>
-              <span class="eyebrow">
-                CUSTOM DATE RANGE
-              </span>
-
-              <h2>
-                {{ selectedDateTarget === 'from'
-                  ? 'Select Start Date'
-                  : 'Select End Date' }}
-              </h2>
-            </div>
-
+          <div class="date-targets">
             <button
               type="button"
-              class="close-calendar-btn"
-              aria-label="Close calendar"
-              (click)="closeCalendar()">
-              ×
-            </button>
-
-          </header>
-
-          <!-- FROM / TO -->
-          <div class="date-target-switch">
-
-            <button
-              type="button"
-              [class.target-active]="selectedDateTarget === 'from'"
+              [class.chosen]="selectedDateTarget === 'from'"
+              [attr.aria-pressed]="selectedDateTarget === 'from'"
               (click)="switchCalendarTarget('from')">
-
-              <span>FROM</span>
-
-              <strong>
-                {{ fromDate
-                  ? formatDate(fromDate)
-                  : 'Not selected' }}
-              </strong>
+              <small>FROM</small>
+              <strong>{{ draftFromDate ? formatDate(draftFromDate) : 'Not selected' }}</strong>
             </button>
 
             <button
               type="button"
-              [class.target-active]="selectedDateTarget === 'to'"
+              [class.chosen]="selectedDateTarget === 'to'"
+              [attr.aria-pressed]="selectedDateTarget === 'to'"
               (click)="switchCalendarTarget('to')">
-
-              <span>TO</span>
-
-              <strong>
-                {{ toDate
-                  ? formatDate(toDate)
-                  : 'Not selected' }}
-              </strong>
+              <small>TO</small>
+              <strong>{{ draftToDate ? formatDate(draftToDate) : 'Not selected' }}</strong>
             </button>
-
           </div>
 
-          <!-- MONTH NAVIGATION -->
-          <div class="calendar-month-header">
+          <button type="button" (click)="selectToday()">Today</button>
 
-            <button
-              class="month-nav-btn"
-              type="button"
-              aria-label="Previous month"
-              (click)="changeMonth(-1)">
-              ‹
+          <div class="calendar-actions">
+            <button type="button" (click)="closeCalendar()">Cancel</button>
+            <button class="apply-button" type="button" (click)="applyCalendarSelection()">
+              Apply Date
             </button>
+          </div>
+        </div>
 
-            <strong>
-              {{ calendarMonthLabel }}
-            </strong>
-
-            <button
-              class="month-nav-btn"
-              type="button"
-              aria-label="Next month"
-              (click)="changeMonth(1)">
-              ›
-            </button>
-
+        <div class="calendar-main">
+          <div class="month-navigation">
+            <button type="button" aria-label="Previous month" (click)="changeMonth(-1)">‹</button>
+            <strong aria-live="polite">{{ calendarMonthLabel }}</strong>
+            <button type="button" aria-label="Next month" (click)="changeMonth(1)">›</button>
           </div>
 
-          <!-- DAYS -->
           <div class="calendar-grid">
-
             @for (day of weekdays; track day) {
-
-              <div class="weekday">
-                {{ day }}
-              </div>
-
+              <div class="weekday">{{ day }}</div>
             }
 
             @for (day of calendarDays; track day.value) {
-
               <button
                 type="button"
-                class="calendar-day"
-                [class.selected-day]="day.selected"
-                [class.today-day]="day.today"
-                [class.outside-month]="
-                  day.date.getMonth() !== calendarMonth.getMonth()
-                "
-                (click)="selectCalendarDate(day)">
-
+                class="day-button"
+                [class.outside]="day.outsideMonth"
+                [class.is-today]="day.value === todayValue"
+                [class.chosen]="day.value === selectedDraftDate"
+                [attr.aria-pressed]="day.value === selectedDraftDate"
+                [attr.aria-label]="formatDate(day.value)"
+                [attr.aria-current]="day.value === todayValue ? 'date' : null"
+                (click)="selectCalendarDate(day.date)">
                 {{ day.dayNumber }}
               </button>
-
             }
-
           </div>
-
-          <!-- MODAL ACTIONS -->
-          <div class="calendar-bottom">
-
-            <button
-              type="button"
-              class="today-btn"
-              (click)="selectToday()">
-              Today
-            </button>
-
-            <div class="calendar-actions">
-
-              <button
-                type="button"
-                class="cancel-calendar-btn"
-                (click)="closeCalendar()">
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                class="apply-calendar-btn"
-                (click)="applyCalendarSelection()">
-                Apply Date
-              </button>
-
-            </div>
-
-          </div>
-
-        </section>
-
+        </div>
       </div>
-
-    }
+    </dialog>
   `,
 
   styles: [`
-
-    /* ============================================
-       GEMINI SALES LOG
-       MADRAS COFFEE PHOTO + GLASS THEME
-       DESIGNED FOR 1024 x 600
-    ============================================ */
-
+    /* Shared variables are on the host so the calendar uses the same theme. */
     :host {
+      --ink: #20242a;
+      --muted: #46515c;
+      --brand: #38251c;
+      --surface: #ffffff;
+      --soft: #f5f7f8;
+      --edge: #828c96;
+      --lower-edge: #68727d;
+      --line: #ccd3d9;
+      --green: #175e39;
+      --amber: #805000;
+      --red: #982e32;
+      --blue: #245886;
+      --focus: #2565a0;
+      --depth:
+        0 2px 0 var(--lower-edge),
+        0 4px 7px rgba(28,38,48,.24);
+
       display: block;
       position: fixed;
       inset: 0;
-
-      width: 100vw;
-      height: 100dvh;
-
-      min-width: 0;
-      min-height: 0;
-
       overflow: hidden;
+      color-scheme: light;
+      color: var(--ink);
+      font: 14px/1.35 "Segoe UI", Arial, sans-serif;
     }
 
-    .sales-page,
-    .sales-page *,
-    .sales-page *::before,
-    .sales-page *::after,
-    .calendar-overlay,
-    .calendar-overlay * {
+    *, *::before, *::after {
       box-sizing: border-box;
     }
 
-    /* ============================================
-       SAME BACKGROUND AS BLACK COFFEE
-    ============================================ */
-
     .sales-page {
-      --coffee-dark: #29170f;
-      --coffee-deep: #1b100b;
-      --coffee-medium: #543322;
-      --coffee-light: #805638;
-
-      --coffee-orange: #d58b4d;
-      --coffee-gold: #e4a66c;
-
-      --cream: #fff8ef;
-      --cream-muted: #d8bda5;
-      --muted: #bca58f;
-
-      --green: #55d68b;
-      --red: #ff5b50;
-      --amber: #ffad45;
-
-      position: relative;
-      isolation: isolate;
-
-      width: 100%;
-      height: 100%;
-
-      min-width: 0;
-      min-height: 0;
-
-      padding: 9px 12px 8px;
-
       display: flex;
       flex-direction: column;
-      gap: 12px;
-
+      gap: 9px;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      padding: 9px 12px 8px;
       overflow: hidden;
-
-      background: #21150f;
-      color: var(--cream);
-
-      font-family:
-        "Segoe UI",
-        Arial,
-        sans-serif;
+      background: var(--surface);
+      color: var(--ink);
     }
 
-    /* COFFEE PHOTOGRAPH */
-
-    .sales-page::before {
-      content: "";
-
-      position: absolute;
-      inset: -15px;
-      z-index: 0;
-
-      background-image:
-        url('/assets/Coffe_Machine-BG.png');
-
-      background-position: center center;
-      background-size: cover;
-      background-repeat: no-repeat;
-
-      filter: blur(2px);
-      transform: scale(1.025);
-
-      pointer-events: none;
+    .raised, button, select {
+      border: 2px solid var(--edge);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--depth);
     }
 
-    /* BROWN PHOTO OVERLAY */
-
-    .sales-page::after {
-      content: "";
-
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-
-      background: linear-gradient(
-        120deg,
-        rgba(25,14,9,.45),
-        rgba(36,19,11,.34) 48%,
-        rgba(25,14,9,.53)
-      );
-
-      pointer-events: none;
-    }
-
-    .sales-page > * {
-      position: relative;
-      z-index: 1;
-    }
-
-    button {
-      font-family: inherit;
+    button, select {
+      min-height: 60px;
+      min-width: 0;
+      padding: 6px 12px;
+      font: 700 13px/1.2 "Segoe UI", Arial, sans-serif;
       cursor: pointer;
       touch-action: manipulation;
     }
 
-    button:disabled {
-      opacity: .45;
-      cursor: not-allowed;
+    button { appearance: none; }
+
+    @media (hover: hover) {
+      button:hover:not(:disabled) {
+        background: var(--soft);
+        border-color: #626e79;
+      }
     }
 
     button:active:not(:disabled) {
-      transform: scale(.97);
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 var(--lower-edge), 0 2px 3px rgba(28,38,48,.18);
     }
+
+    button:disabled { opacity: .52; cursor: not-allowed; }
 
     button:focus-visible,
     select:focus-visible,
-    input:focus-visible {
-      outline: 2px solid #ffd09f;
+    .payment-switch input:focus-visible + .switch-track {
+      outline: 3px solid var(--focus);
       outline-offset: 2px;
     }
 
-    /* ============================================
-       SHARED GEMINI GLASS HEADER
-    ============================================ */
-
-    .gemini-header {
-      width: 100%;
-      height: 56px;
-      min-height: 56px;
-      flex-shrink: 0;
-
-      display: grid;
-
-      grid-template-columns:
-        minmax(0,1fr)
-        auto
-        minmax(0,1fr);
-
-      align-items: center;
-      gap: 7px;
-
-      padding: 5px 9px;
-
-      border: 1px solid rgba(228,166,108,.53);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        110deg,
-        rgba(96,57,35,.56),
-        rgba(37,22,14,.47)
-      );
-
-      backdrop-filter: blur(12px) saturate(140%);
-      -webkit-backdrop-filter: blur(12px) saturate(140%);
-
-      box-shadow:
-        0 4px 18px rgba(0,0,0,.25),
-        inset 0 1px 0 rgba(255,255,255,.13);
+    h1, h2, h3 {
+      margin: 0;
+      color: var(--ink);
+      line-height: 1.15;
+      font-weight: 800;
     }
 
-    .gemini-brand {
-      grid-column: 1;
-      justify-self: start;
+    h2 { font-size: 18px; }
+    h3 { font-size: 16px; }
 
+    p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    small { color: var(--muted); }
+
+    /* Header */
+    .gemini-header {
+      flex: none;
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px 8px;
+    }
+
+    .gemini-brand,
+    .header-controls,
+    .header-button,
+    .heading-left,
+    .payment-info,
+    .payment-control,
+    .summary-box,
+    .payment-note,
+    .notice {
       display: flex;
       align-items: center;
       gap: 10px;
-
       min-width: 0;
     }
 
-    .gemini-brand-icon {
-      width: 38px;
-      height: 38px;
-      flex-shrink: 0;
-
+    .brand-icon, .icon-box {
       display: grid;
       place-items: center;
-
-      border-radius: 10px;
-
-      background: linear-gradient(
-        145deg,
-        #e4a66c,
-        #a96534
-      );
-
-      font-size: 21px;
-
-      box-shadow:
-        inset 0 1px 2px rgba(255,255,255,.3),
-        0 3px 7px rgba(0,0,0,.3);
-    }
-
-    .gemini-brand-details {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .gemini-brand-details h1 {
-      margin: 0;
-
-      color: #fff8ef;
-
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: 1.6px;
+      flex: none;
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      color: var(--brand);
+      background: var(--soft);
+      font-size: 22px;
       line-height: 1;
     }
 
-    .gemini-brand-details span {
-      color: #d8bda5;
+    .brand-icon { background: #f6efe9; }
 
-      font-size: 7px;
-      font-weight: 700;
-      letter-spacing: 1px;
-
-      white-space: nowrap;
-    }
-
-    /* CLOCK CENTER */
-
-    .gemini-header-center {
-      grid-column: 2;
-      justify-self: center;
-
+    .brand-details,
+    .button-details,
+    .header-clock,
+    .payment-state {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
       gap: 3px;
-
-      min-width: 0;
-
-      text-align: center;
-      white-space: nowrap;
     }
 
-    .gemini-clock {
-      color: #fff8ef;
+    .sales-page .brand-details h1 {
+      color: var(--brand);
+      -webkit-text-fill-color: currentColor;
+      font-size: 20px;
+      letter-spacing: 1.5px;
+    }
 
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: .5px;
-      line-height: 1.1;
+    .brand-details span {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .45px;
+    }
 
+    .header-clock {
+      align-items: center;
+      white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
 
-    .gemini-date {
-      color: #bca58f;
-      font-size: 8px;
-      font-weight: 600;
+    .header-clock strong { font-size: 19px; }
+    .header-clock small { font-size: 11px; }
+
+    .header-controls {
+      justify-self: end;
+      gap: 7px;
     }
 
-    /* HEADER RIGHT */
+    .header-button {
+      justify-content: center;
+      width: 110px;
+      gap: 6px;
+      padding: 5px;
+    }
 
-    .gemini-header-right {
-      grid-column: 3;
-      justify-self: end;
+    .button-details { align-items: flex-start; text-align: left; }
+    .button-details strong, .button-details small { font-size: 11px; }
+    .button-details small { font-weight: 500; }
+    .refresh-icon { font-size: 24px; }
+    .wifi-icon { flex: none; width: 22px; height: 22px; color: #65717c; }
+    .wifi-good .wifi-icon { color: var(--green); }
+    .wifi-medium .wifi-icon { color: var(--amber); }
+    .wifi-low .wifi-icon { color: var(--red); }
 
-      display: flex;
+    .machine-badge, .page-badge, .record-status {
+      display: inline-flex;
       align-items: center;
-      justify-content: flex-end;
+      justify-content: center;
       gap: 5px;
-
-      min-width: 0;
+      padding: 5px 9px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
       white-space: nowrap;
     }
 
-    .gemini-machine-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-
-      padding: 6px 7px;
-
-      border: 1px solid rgba(228,166,108,.2);
-      border-radius: 8px;
-
-      background: rgba(30,18,12,.45);
-
-      font-size: 8px;
-      font-weight: 800;
-      letter-spacing: .4px;
+    .machine-badge.online, .record-status.paid {
+      color: var(--green);
+      background: #eef8f1;
+      border-color: #b4d4bd;
     }
 
-    .status-online {
-      color: #80e7a8;
+    .machine-badge.offline, .record-status.failed {
+      color: var(--red);
+      background: #fff1f1;
+      border-color: #e3bec0;
     }
 
-    .status-offline {
-      color: #ff938c;
+    .record-status.free {
+      color: var(--blue);
+      background: #edf5ff;
+      border-color: #bdd2e6;
     }
 
-    .gemini-status-dot {
+    .record-status.pending {
+      color: var(--amber);
+      background: #fff5df;
+      border-color: #e1cb98;
+    }
+
+    .status-dot {
       width: 7px;
       height: 7px;
-      flex-shrink: 0;
-
       border-radius: 50%;
       background: currentColor;
     }
 
-    /* HEADER BUTTONS */
-
-    .gemini-wifi-button,
-    .gemini-header-button {
-      min-height: 44px;
-      height: 44px;
-      padding: 5px 8px;
-
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-
-      border: 1px solid rgba(228,166,108,.7);
-      border-radius: 10px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-
-      color: #fff8ef;
-      font-size: 10px;
-      font-weight: 700;
-
-      box-shadow: 0 3px 8px rgba(0,0,0,.25);
-    }
-
-    .gemini-wifi-button:hover:not(:disabled),
-    .gemini-header-button:hover:not(:disabled) {
-      background: rgba(128,86,56,.85);
-      border-color: #e4a66c;
-    }
-
-    .gemini-wifi-icon {
-      width: 21px;
-      height: 21px;
-      flex-shrink: 0;
-    }
-
-    .gemini-wifi-details,
-    .header-button-details {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 3px;
-
-      text-align: left;
-    }
-
-    .gemini-wifi-details strong,
-    .header-button-details strong {
-      color: #fff8ef;
-      font-size: 10px;
-      font-weight: 800;
-    }
-
-    .gemini-wifi-details small,
-    .header-button-details small {
-      color: #d8bda5;
-      font-size: 9px;
-    }
-
-    .wifi-good .gemini-wifi-icon {
-      color: #55d68b;
-    }
-
-    .wifi-medium .gemini-wifi-icon {
-      color: #ffad45;
-    }
-
-    .wifi-low .gemini-wifi-icon {
-      color: #ff5b50;
-    }
-
-    .wifi-unknown .gemini-wifi-icon {
-      color: #aaa;
-    }
-
-    .gemini-wifi-indicator {
-      width: 7px;
-      height: 7px;
-
-      border-radius: 50%;
-      background: #aaa;
-    }
-
-    .wifi-good .gemini-wifi-indicator {
-      background: #55d68b;
-      box-shadow: 0 0 6px #55d68b;
-    }
-
-    .wifi-medium .gemini-wifi-indicator {
-      background: #ffad45;
-    }
-
-    .wifi-low .gemini-wifi-indicator {
-      background: #ff5b50;
-    }
-
-    .gemini-button-icon {
-      font-size: 23px;
-      line-height: 1;
-    }
-
-    /* ============================================
-       SCROLLABLE CONTENT
-    ============================================ */
-
+    /* Page structure */
     .sales-content {
-      flex: 1;
-      min-width: 0;
+      flex: 1 1 0;
       min-height: 0;
-
-      padding: 2px 3px 12px;
-
-      overflow-x: hidden;
-      overflow-y: auto;
-
+      min-width: 0;
+      padding: 4px 7px 14px;
+      overflow: auto;
       scrollbar-width: thin;
-      scrollbar-color: #805638 #21140e;
+      scrollbar-color: #8b969f transparent;
     }
 
-    .sales-content::-webkit-scrollbar {
-      width: 7px;
-    }
-
-    .sales-content::-webkit-scrollbar-thumb {
-      background: #805638;
-      border-radius: 10px;
-    }
-
-    /* ============================================
-       PAGE HEADING
-    ============================================ */
-
-    .page-heading {
+    .page-heading, .panel-heading, .filter-footer,
+    .records-count, .page-footer, .month-navigation {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-
-      margin: 4px 0 15px;
     }
 
-    .heading-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+    .page-heading { margin: 2px 0 14px; }
+    .page-heading h2 { font-size: 22px; }
 
-      min-width: 0;
-    }
-
-    .heading-icon {
-      width: 45px;
-      height: 45px;
-      flex-shrink: 0;
-
-      display: grid;
-      place-items: center;
-
-      border: 1px solid rgba(228,166,108,.53);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      backdrop-filter: blur(8px);
-      font-size: 22px;
-    }
-
-    .eyebrow {
+    .eyebrow, .field-label {
       display: block;
-      margin-bottom: 5px;
-
-      color: #e4a66c;
-
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 1.4px;
-    }
-
-    .page-heading h2 {
-      margin: 0 0 4px;
-
-      color: #fff8ef;
-      font-size: 21px;
-      font-weight: 800;
-    }
-
-    .page-heading p {
-      margin: 0;
-
-      color: #dfc3a9;
-      font-size: 11px;
-    }
-
-    .page-badge {
-      padding: 9px 12px;
-
-      border: 1px solid rgba(228,166,108,.5);
-      border-radius: 20px;
-
-      background: rgba(84,51,34,.45);
-      backdrop-filter: blur(8px);
-
-      color: #e5bd99;
-      font-size: 9px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    /* ============================================
-       GLASS MESSAGE
-    ============================================ */
-
-    .status-message {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-
-      margin-bottom: 12px;
-      padding: 11px 14px;
-
-      border-radius: 10px;
-      font-size: 11px;
-      font-weight: 600;
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .status-message.success {
-      color: #a5e3b0;
-
-      background: rgba(35,70,43,.65);
-      border: 1px solid rgba(108,192,112,.4);
-    }
-
-    .status-message.error {
-      color: #ffaaa0;
-
-      background: rgba(80,32,27,.65);
-      border: 1px solid rgba(229,96,79,.4);
-    }
-
-    .message-icon {
-      flex-shrink: 0;
-      font-size: 15px;
-    }
-
-    .message-content {
-      flex: 1;
-    }
-
-    .message-close {
-      border: 0;
-      background: transparent;
-
-      color: inherit;
-      font-size: 21px;
-    }
-
-    /* ============================================
-       MAIN FROSTED GLASS SETTINGS CARDS
-    ============================================ */
-
-    .settings-card {
-      min-width: 0;
-      margin-bottom: 13px;
-      padding: 17px;
-
-      border: 1px solid rgba(228,166,108,.43);
-      border-radius: 14px;
-
-      background: linear-gradient(
-        145deg,
-        rgba(101,60,38,.62),
-        rgba(38,22,15,.54)
-      );
-
-      backdrop-filter: blur(10px) saturate(135%);
-      -webkit-backdrop-filter: blur(10px) saturate(135%);
-
-      box-shadow:
-        0 5px 16px rgba(0,0,0,.27),
-        inset 0 1px 0 rgba(255,255,255,.09);
-    }
-
-    .card-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-
-      margin-bottom: 15px;
-    }
-
-    .card-heading h2 {
-      margin: 0 0 5px;
-
-      color: #fff8ef;
-      font-size: 17px;
-      font-weight: 800;
-    }
-
-    .card-heading p {
-      margin: 0;
-
-      color: #e3c8ad;
-      font-size: 10px;
-    }
-
-    .card-icon {
-      width: 45px;
-      height: 45px;
-      flex-shrink: 0;
-
-      display: grid;
-      place-items: center;
-
-      border: 1px solid rgba(228,166,108,.32);
-      border-radius: 12px;
-
-      background: rgba(255,255,255,.1);
-      font-size: 22px;
-    }
-
-    /* ============================================
-       PAYMENT REQUIRED CONTROL
-    ============================================ */
-
-    .payment-card {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: center;
-      gap: 13px;
-    }
-
-    .payment-info {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-
-      min-width: 0;
-    }
-
-    .payment-icon {
-      width: 48px;
-      height: 48px;
-      flex-shrink: 0;
-
-      display: grid;
-      place-items: center;
-
-      border: 1px solid rgba(228,166,108,.32);
-      border-radius: 12px;
-
-      background: rgba(255,255,255,.1);
-      font-size: 23px;
-    }
-
-    .payment-info h2 {
-      margin: 0 0 5px;
-
-      color: #fff8ef;
-      font-size: 17px;
-    }
-
-    .payment-info p {
-      margin: 0;
-
-      color: #e3c8ad;
-      font-size: 10px;
-      line-height: 1.5;
-    }
-
-    .payment-control {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-    }
-
-    .payment-status {
-      text-align: right;
-    }
-
-    .payment-status strong {
-      display: block;
-
-      font-size: 12px;
-      font-weight: 900;
-      letter-spacing: .5px;
-    }
-
-    .payment-status small {
-      display: block;
-      margin-top: 4px;
-
-      color: #dfc3a9;
-      font-size: 9px;
-    }
-
-    .payment-enabled {
-      color: #80e7a8;
-    }
-
-    .payment-disabled {
-      color: #ffbd68;
-    }
-
-    .payment-note {
-      grid-column: 1 / -1;
-
-      display: flex;
-      align-items: center;
-      gap: 9px;
-
-      padding: 10px 12px;
-
-      border: 1px solid rgba(108,192,112,.32);
-      border-radius: 10px;
-
-      background: rgba(35,70,43,.4);
-      backdrop-filter: blur(8px);
-    }
-
-    .payment-note span {
-      font-size: 17px;
-    }
-
-    .payment-note p {
-      margin: 0;
-
-      color: #a5e3b0;
-      font-size: 10px;
-      line-height: 1.5;
-    }
-
-    .payment-note.free-mode {
-      border-color: rgba(232,176,74,.32);
-      background: rgba(98,65,29,.42);
-    }
-
-    .payment-note.free-mode p {
-      color: #f0bd68;
-    }
-
-    /* PAYMENT SWITCH */
-
-    .switch {
-      position: relative;
-
-      display: inline-block;
-      width: 58px;
-      height: 32px;
-      flex-shrink: 0;
-    }
-
-    .switch input {
-      position: absolute;
-      inset: 0;
-
-      width: 100%;
-      height: 100%;
-      margin: 0;
-
-      opacity: 0;
-      cursor: pointer;
-    }
-
-    .switch-slider {
-      position: absolute;
-      inset: 0;
-
-      border-radius: 20px;
-      background: #65564b;
-
-      transition: .2s;
-      pointer-events: none;
-    }
-
-    .switch-slider::before {
-      content: "";
-
-      position: absolute;
-      top: 4px;
-      left: 4px;
-
-      width: 24px;
-      height: 24px;
-
-      border-radius: 50%;
-      background: #fff8ef;
-
-      transition: .2s;
-    }
-
-    .switch input:checked + .switch-slider {
-      background: #d58b4d;
-    }
-
-    .switch input:checked + .switch-slider::before {
-      transform: translateX(26px);
-      background: #29170f;
-    }
-
-    .switch input:focus-visible + .switch-slider {
-      outline: 2px solid #ffd09f;
-      outline-offset: 3px;
-    }
-
-    /* ============================================
-       FROSTED SUMMARY CARDS
-    ============================================ */
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns:
-        repeat(4,minmax(0,1fr));
-
-      gap: 11px;
-      margin-bottom: 13px;
-    }
-
-    .summary-card {
-      min-width: 0;
-      min-height: 78px;
-
-      padding: 12px;
-
-      display: flex;
-      align-items: center;
-      gap: 12px;
-
-      border: 1px solid rgba(228,166,108,.43);
-      border-radius: 14px;
-
-      background: linear-gradient(
-        145deg,
-        rgba(101,60,38,.62),
-        rgba(38,22,15,.54)
-      );
-
-      backdrop-filter: blur(10px) saturate(135%);
-      -webkit-backdrop-filter: blur(10px) saturate(135%);
-
-      box-shadow:
-        0 5px 16px rgba(0,0,0,.27),
-        inset 0 1px 0 rgba(255,255,255,.09);
-    }
-
-    .summary-icon {
-      width: 43px;
-      height: 43px;
-      flex-shrink: 0;
-
-      display: grid;
-      place-items: center;
-
-      border: 1px solid rgba(228,166,108,.3);
-      border-radius: 11px;
-
-      background: rgba(255,255,255,.1);
-
-      color: #e4a66c;
-      font-size: 21px;
-    }
-
-    .paid-icon {
-      color: #80e7a8;
-    }
-
-    .free-icon {
-      color: #91c5ff;
-    }
-
-    .revenue-icon {
-      color: #ffbd68;
-    }
-
-    .summary-card span {
-      display: block;
-      margin-bottom: 5px;
-
-      color: #e3c8ad;
-      font-size: 10px;
-    }
-
-    .summary-card strong {
-      color: #fff8ef;
-
-      font-size: 20px;
-      font-weight: 900;
-
-      white-space: nowrap;
-    }
-
-    /* ============================================
-       FILTER BUTTONS
-    ============================================ */
-
-    .panel-refresh-btn,
-    .clear-btn,
-    .secondary-btn {
-      min-height: 44px;
-      padding: 0 14px;
-
-      border: 1px solid rgba(228,166,108,.65);
-      border-radius: 10px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-
-      color: #fff8ef;
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .panel-refresh-btn:hover:not(:disabled),
-    .clear-btn:hover:not(:disabled),
-    .secondary-btn:hover:not(:disabled) {
-      background: rgba(128,86,56,.85);
-    }
-
-    .quick-filter-section {
-      margin-bottom: 18px;
-    }
-
-    .field-label {
-      display: block;
-      margin-bottom: 10px;
-
-      color: #e4a66c;
+      color: var(--muted);
       font-size: 10px;
       font-weight: 800;
       letter-spacing: 1px;
     }
 
-    .quick-filter-grid {
-      display: grid;
-      grid-template-columns:
-        repeat(6,minmax(0,1fr));
+    .eyebrow { margin-bottom: 3px; }
+    .field-label { margin-bottom: 8px; }
 
-      gap: 9px;
-    }
-
-    .quick-filter-btn {
-      min-height: 46px;
-      padding: 7px 5px;
-
-      border: 1px solid rgba(228,166,108,.43);
-      border-radius: 10px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(121,73,45,.5),
-        rgba(43,27,18,.49)
-      );
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-
-      color: #f4e2d1;
-
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .quick-filter-btn:hover:not(.active) {
-      background: rgba(128,86,56,.85);
-      border-color: #e4a66c;
-    }
-
-    .quick-filter-btn.active {
-      border-color: #e4a66c;
-
-      background: linear-gradient(
-        135deg,
-        #e4a66c,
-        #c47a3d
-      );
-
-      color: #29170f;
-    }
-
-    /* ============================================
-       CUSTOM DATE FILTERS
-    ============================================ */
-
-    .filter-controls {
-      display: grid;
-
-      grid-template-columns:
-        minmax(0,1fr)
-        minmax(0,1fr)
-        minmax(0,1fr)
-        auto;
-
-      align-items: end;
-      gap: 11px;
-    }
-
-    .date-field,
-    .status-field {
+    .panel {
       min-width: 0;
+      margin-bottom: 14px;
+      padding: 14px;
     }
 
-    .date-field label,
-    .status-field label {
-      display: block;
-      margin-bottom: 7px;
+    .panel-heading { margin-bottom: 14px; }
 
-      color: #fff8ef;
-      font-size: 10px;
-      font-weight: 800;
+    .notice {
+      margin-bottom: 14px;
+      padding: 7px 10px;
     }
 
-    .date-select-btn,
-    .status-field select {
-      width: 100%;
-      min-width: 0;
-      min-height: 48px;
+    .notice-error { color: var(--red); border-color: #ab666a; }
+    .notice-success { color: var(--green); border-color: #779b82; }
+    .notice-text { flex: 1; overflow-wrap: anywhere; }
+    .square-button { width: 60px; font-size: 23px; }
 
-      padding: 0 11px;
-
-      border: 1px solid rgba(228,166,108,.4);
-      border-radius: 10px;
-
-      background: rgba(40,24,16,.7);
-      color: #fff8ef;
-
-      font-size: 11px;
-      font-family: inherit;
-    }
-
-    .date-select-btn {
-      display: flex;
+    /* Payment configuration */
+    .payment-panel {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-
-      text-align: left;
+      gap: 12px;
     }
 
-    .date-selected {
-      color: #f1c18f;
+    .payment-state { text-align: right; }
+    .payment-state strong { font-size: 13px; }
+    .payment-state small { font-size: 12px; }
+    .text-green, .paid-icon { color: var(--green); }
+    .text-amber, .revenue-icon { color: var(--amber); }
+    .free-icon { color: var(--blue); }
+
+    .payment-note {
+      grid-column: 1 / -1;
+      padding: 10px 12px;
     }
 
-    .calendar-icon {
-      color: #e4a66c;
-      font-size: 20px;
+    .payment-note p { margin: 0; }
+    .payment-note > span { flex: none; font-size: 18px; }
+
+    .payment-switch {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      flex: 0 0 60px;
     }
 
-    .status-field select {
-      color-scheme: dark;
+    .payment-switch input {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
       cursor: pointer;
     }
 
-    .status-field option {
-      background: #2a1f19;
-      color: #fff8ef;
+    .switch-track {
+      position: absolute;
+      inset: 15px 3px;
+      border-radius: 20px;
+      background: #68727c;
+      pointer-events: none;
     }
 
-    .clear-btn {
-      min-height: 48px;
-      white-space: nowrap;
+    .switch-track::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: white;
+    }
+
+    .payment-switch input:checked + .switch-track { background: #19643d; }
+    .payment-switch input:checked + .switch-track::before { transform: translateX(24px); }
+    .payment-switch input:disabled + .switch-track { opacity: .5; }
+
+    /* Summary */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4,minmax(0,1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-box { padding: 11px; min-height: 72px; }
+    .summary-box > div:last-child { min-width: 0; }
+    .summary-box small { display: block; font-size: 12px; }
+    .summary-box strong {
+      display: block;
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    /* Filters */
+    .filter-group + .filter-group { margin-top: 16px; }
+
+    .quick-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(6,minmax(0,1fr));
+      gap: 8px;
+    }
+
+    .filter-controls {
+      display: grid;
+      grid-template-columns: repeat(3,minmax(0,1fr)) auto;
+      align-items: end;
+      gap: 10px;
+    }
+
+    .filter-field { min-width: 0; }
+    .filter-field label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .date-button, select { width: 100%; }
+    select, option { color-scheme: light; color: var(--ink); background: white; }
+
+    .date-button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .date-button span:last-child { font-size: 20px; }
+
+    button.chosen {
+      border-color: var(--green);
+      background: #eef8f1;
+      color: var(--green);
+      outline: 2px solid var(--green);
+      outline-offset: -4px;
     }
 
     .filter-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-
       margin-top: 15px;
-      padding-top: 13px;
-
-      border-top:
-        1px solid rgba(228,166,108,.25);
-
-      color: #e0c8b0;
-      font-size: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
     }
 
-    .filter-footer strong,
-    .active-filter-text {
-      color: #e4a66c;
-    }
+    /* Transaction table */
+    .records-count { margin-bottom: 9px; font-size: 11px; color: var(--muted); }
 
-    /* ============================================
-       TRANSACTION RECORDS TABLE
-    ============================================ */
-
-    .records-count-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-
-      margin-bottom: 12px;
-
-      color: #e0c8b0;
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: .8px;
-    }
-
-    .records-count-row strong {
-      color: #e4a66c;
-      font-size: 10px;
-    }
-
-    .table-wrapper {
+    .sales-table-box {
       width: 100%;
       overflow-x: auto;
-
-      border: 1px solid rgba(228,166,108,.3);
-      border-radius: 10px;
-
       scrollbar-width: thin;
-      scrollbar-color: #805638 transparent;
     }
 
     table {
       width: 100%;
-      min-width: 850px;
-
+      min-width: 790px;
       border-collapse: collapse;
-    }
-
-    th {
-      padding: 13px 11px;
-      text-align: left;
-      white-space: nowrap;
-
-      background: rgba(43,27,18,.82);
-      color: #e4a66c;
-
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    td {
-      padding: 13px 11px;
-
-      border-bottom:
-        1px solid rgba(228,166,108,.2);
-
-      color: #f4e8dc;
-      font-size: 11px;
-    }
-
-    tbody tr {
-      background: rgba(53,32,21,.42);
-    }
-
-    tbody tr:nth-child(even) {
-      background: rgba(97,57,34,.3);
-    }
-
-    tbody tr:hover {
-      background: rgba(121,73,45,.55);
-    }
-
-    .transaction-id {
-      color: #efb98b;
-      font-weight: 800;
-    }
-
-    .coffee-name {
-      color: #fff8ef;
-      font-weight: 800;
-    }
-
-    .amount {
-      color: #f0c17e;
-      font-weight: 800;
-    }
-
-    .status-badge {
-      display: inline-block;
-      padding: 7px 10px;
-
-      border-radius: 20px;
-
-      font-size: 10px;
-      font-weight: 800;
-    }
-
-    .status-badge.paid {
-      color: #8be0a9;
-      background: rgba(40,150,85,.2);
-    }
-
-    .status-badge.free {
-      color: #91c5ff;
-      background: rgba(55,130,210,.2);
-    }
-
-    .status-badge.failed {
-      color: #ff9a8e;
-      background: rgba(210,70,60,.2);
-    }
-
-    .status-badge.pending {
-      color: #f4ce7c;
-      background: rgba(210,160,50,.2);
-    }
-
-    /* ============================================
-       EMPTY STATE
-    ============================================ */
-
-    .empty-state {
-      min-height: 190px;
-      padding: 20px;
-
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-
-      border: 1px solid rgba(228,166,108,.25);
-      border-radius: 12px;
-
-      background: rgba(35,21,14,.4);
-      text-align: center;
-    }
-
-    .empty-icon {
-      width: 52px;
-      height: 52px;
-
-      display: grid;
-      place-items: center;
-
-      border: 1px solid rgba(228,166,108,.3);
-      border-radius: 12px;
-
-      background: rgba(255,255,255,.1);
-      font-size: 25px;
-    }
-
-    .empty-state h3 {
-      margin: 0;
-
-      color: #fff8ef;
-      font-size: 15px;
-    }
-
-    .empty-state p {
-      max-width: 520px;
-      margin: 0;
-
-      color: #e0c8b0;
-      font-size: 11px;
-      line-height: 1.6;
-    }
-
-    /* ============================================
-       SAME FOOTER AS BLACK COFFEE
-    ============================================ */
-
-    .menu-footer {
-      min-height: 54px;
-      flex-shrink: 0;
-
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-
-      padding-top: 9px;
-
-      border-top:
-        1px solid rgba(228,166,108,.3);
-    }
-
-    .footer-button {
-      min-width: 135px;
-      min-height: 48px;
-      padding: 0 17px;
-
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-
-      border: 1px solid rgba(228,166,108,.58);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-
-      color: #fff8ef;
-      font-size: 13px;
-      font-weight: 800;
-
-      box-shadow:
-        0 3px 8px rgba(0,0,0,.2);
-    }
-
-    .footer-button:hover {
-      border-color: #e4a66c;
-      background: rgba(128,86,56,.85);
-    }
-
-    .footer-icon {
-      font-size: 21px;
-    }
-
-    .footer-brand {
-      color: #e0b894;
-
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 1.4px;
-
-      text-shadow:
-        0 1px 3px rgba(0,0,0,.6);
-    }
-
-    .footer-brand span {
-      color: #d58b4d;
-    }
-
-    /* ============================================
-       FROSTED GLASS CALENDAR MODAL
-    ============================================ */
-
-    .calendar-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      padding: 15px;
-
-      background: rgba(12,8,5,.76);
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-
-    .calendar-modal {
-      width: min(550px,100%);
-      max-height: 94dvh;
-
-      overflow-y: auto;
-      padding: 18px;
-
-      border: 1px solid rgba(228,166,108,.63);
-      border-radius: 17px;
-
-      background: linear-gradient(
-        145deg,
-        rgba(101,60,38,.94),
-        rgba(38,22,15,.96)
-      );
-
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-
-      color: #fff8ef;
-
-      box-shadow:
-        0 20px 70px rgba(0,0,0,.55),
-        inset 0 1px 0 rgba(255,255,255,.1);
-
-      font-family: "Segoe UI", Arial, sans-serif;
-    }
-
-    .calendar-modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-
-      margin-bottom: 13px;
-    }
-
-    .calendar-modal-header h2 {
-      margin: 4px 0 0;
-
-      color: #fff8ef;
-      font-size: 19px;
-    }
-
-    .close-calendar-btn {
-      width: 43px;
-      height: 43px;
-
-      border: 1px solid rgba(228,166,108,.5);
-      border-radius: 11px;
-
-      background: rgba(64,36,23,.8);
-      color: #fff8ef;
-
-      font-size: 26px;
-    }
-
-    /* DATE TARGET */
-
-    .date-target-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-
-      gap: 10px;
-      margin-bottom: 13px;
-    }
-
-    .date-target-switch button {
-      min-height: 60px;
-      padding: 9px 12px;
-
-      border: 1px solid rgba(228,166,108,.35);
-      border-radius: 10px;
-
-      background: rgba(40,24,16,.7);
-      color: #fff8ef;
-
-      text-align: left;
-    }
-
-    .date-target-switch button span {
-      display: block;
-      margin-bottom: 6px;
-
-      color: #e0c8b0;
-      font-size: 10px;
-      font-weight: 800;
-    }
-
-    .date-target-switch button strong {
+      color: var(--ink);
       font-size: 12px;
     }
 
-    .date-target-switch button.target-active {
-      border-color: #e4a66c;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.8),
-        rgba(69,39,24,.75)
-      );
+    th, td {
+      padding: 10px 9px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
     }
 
-    /* MONTH NAVIGATION */
+    th { background: #edf1f4; font-weight: 750; white-space: nowrap; }
+    td { background: white; }
+    tbody tr:nth-child(even) td { background: #f8fafb; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .transaction-id { max-width: 22ch; overflow-wrap: anywhere; }
+    .drink-name { font-weight: 700; }
+    .numeric { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-    .calendar-month-header {
-      height: 46px;
+    .empty-box {
+      display: grid;
+      justify-items: center;
+      gap: 9px;
+      padding: 18px;
+      text-align: center;
+    }
 
+    .empty-box p { margin: 0; }
+
+    /* Footer */
+    .sales-page .page-footer {
+      flex: none;
+      width: 100%;
+      margin: 0;
+      padding: 5px 0 0;
+      border-top: 1px solid var(--line);
+      color: var(--brand);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .7px;
+    }
+
+    .footer-button { min-width: 115px; }
+
+    /* Calendar */
+    .date-dialog {
+      width: min(800px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px);
+      margin: auto;
+      padding: 14px;
+      overflow: auto;
+      border: 2px solid var(--edge);
+      border-radius: 16px;
+      background: white;
+      color: var(--ink);
+      box-shadow: 0 10px 36px rgba(24,36,48,.28);
+      font-family: inherit;
+    }
+
+    .date-dialog::backdrop { background: rgba(28,37,46,.45); }
+
+    .calendar-layout {
+      display: grid;
+      grid-template-columns: minmax(185px,.45fr) minmax(0,1fr);
+      gap: 16px;
+    }
+
+    .calendar-side, .date-targets {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-
-      margin-bottom: 8px;
-
-      border-bottom:
-        1px solid rgba(228,166,108,.22);
+      flex-direction: column;
+      gap: 10px;
     }
 
-    .calendar-month-header strong {
-      color: #fff8ef;
-      font-size: 16px;
+    .date-targets button { text-align: left; }
+    .date-targets small, .date-targets strong { display: block; }
+    .date-targets small { margin-bottom: 4px; font-size: 10px; }
+
+    .calendar-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: auto;
     }
 
-    .month-nav-btn {
-      width: 44px;
-      height: 42px;
+    .calendar-actions button { padding: 5px; }
+    .apply-button { border-color: var(--green); color: var(--green); }
 
-      border: 1px solid rgba(228,166,108,.45);
-      border-radius: 10px;
-
-      background: rgba(80,48,29,.7);
-      color: #e4a66c;
-
-      font-size: 27px;
-    }
-
-    /* CALENDAR DAYS */
+    .month-navigation { margin-bottom: 6px; }
+    .month-navigation button { width: 60px; font-size: 26px; }
+    .month-navigation strong { font-size: 17px; }
 
     .calendar-grid {
       display: grid;
-      grid-template-columns:
-        repeat(7,minmax(0,1fr));
-
+      grid-template-columns: repeat(7,minmax(0,1fr));
       gap: 5px;
     }
 
     .weekday {
-      height: 25px;
-
-      display: grid;
-      place-items: center;
-
-      color: #e4a66c;
-
-      font-size: 10px;
-      font-weight: 800;
-    }
-
-    .calendar-day {
-      height: 39px;
-
-      border: 1px solid rgba(228,166,108,.15);
-      border-radius: 9px;
-
-      background: rgba(58,34,22,.7);
-      color: #fff8ef;
-
-      font-size: 13px;
+      padding: 4px 0;
+      color: var(--muted);
+      text-align: center;
+      font-size: 11px;
       font-weight: 700;
     }
 
-    .calendar-day:hover {
-      border-color: #e4a66c;
-      background: rgba(128,86,56,.8);
-    }
-
-    .calendar-day.outside-month {
-      opacity: .45;
-    }
-
-    .calendar-day.today-day {
-      border-color: #b9875d;
-      color: #f0bd89;
-    }
-
-    .calendar-day.selected-day {
-      border-color: #e6ad78;
-
-      background: linear-gradient(
-        135deg,#e4a66c,#c47a3d
-      );
-
-      color: #29170f;
-      font-weight: 900;
-    }
-
-    /* CALENDAR ACTIONS */
-
-    .calendar-bottom {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-
-      margin-top: 13px;
-      padding-top: 12px;
-
-      border-top:
-        1px solid rgba(228,166,108,.22);
-    }
-
-    .calendar-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .today-btn,
-    .cancel-calendar-btn,
-    .apply-calendar-btn {
-      min-height: 43px;
-      padding: 0 13px;
-
-      border-radius: 9px;
-
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .today-btn,
-    .cancel-calendar-btn {
-      border: 1px solid rgba(228,166,108,.55);
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      color: #fff8ef;
-    }
-
-    .apply-calendar-btn {
-      border: 1px solid #d58b4d;
-
-      background: linear-gradient(
-        135deg,#e4a66c,#c47a3d
-      );
-
-      color: #29170f;
-    }
-
-    /* ============================================
-       RESPONSIVE
-    ============================================ */
+    .day-button { padding: 4px; border-radius: 9px; font-size: 15px; }
+    .day-button.outside { color: #68727c; background: #f5f7f8; }
+    .day-button.is-today { text-decoration: underline; text-underline-offset: 4px; }
+    .day-button.chosen { color: var(--green); background: #eef8f1; }
 
     @media (max-width: 900px) {
-
-      .gemini-machine-status {
-        display: none;
-      }
-
-      .quick-filter-grid {
-        grid-template-columns:
-          repeat(3,minmax(0,1fr));
-      }
-
-      .filter-controls {
-        grid-template-columns:
-          repeat(2,minmax(0,1fr));
-      }
+      .gemini-header { grid-template-columns: minmax(0,1fr) auto auto; }
+      .quick-filter-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+      .filter-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
     }
 
-    @media (max-width: 650px) {
-
-      .sales-page {
-        padding: 8px;
-        gap: 9px;
-      }
-
-      .gemini-header {
-        gap: 4px;
-        padding: 5px;
-      }
-
-      .gemini-brand {
-        gap: 5px;
-      }
-
-      .gemini-brand-icon {
-        width: 32px;
-        height: 32px;
-      }
-
-      .gemini-brand-details h1 {
-        font-size: 13px;
-      }
-
-      .gemini-brand-details span {
-        font-size: 5px;
-        letter-spacing: .5px;
-      }
-
-      .gemini-clock {
-        font-size: 12px;
-      }
-
-      .gemini-date {
-        font-size: 7px;
-      }
-
-      .gemini-wifi-button,
-      .gemini-header-button {
-        min-height: 38px;
-        height: 38px;
-        padding: 4px;
-      }
-
-      .gemini-wifi-details,
-      .header-button-details {
-        display: none;
-      }
-
-      .gemini-wifi-icon {
-        width: 19px;
-        height: 19px;
-      }
-
-      .gemini-button-icon {
-        font-size: 19px;
-      }
-
-      .page-heading h2 {
-        font-size: 17px;
-      }
-
-      .heading-icon {
-        width: 37px;
-        height: 37px;
-      }
-
-      .page-badge {
-        display: none;
-      }
-
-      .payment-card {
-        grid-template-columns: 1fr;
-      }
-
-      .payment-control {
-        justify-content: space-between;
-      }
-
-      .payment-status {
-        text-align: left;
-      }
-
-      .summary-grid {
-        grid-template-columns:
-          repeat(2,minmax(0,1fr));
-
-        gap: 7px;
-      }
-
-      .quick-filter-grid {
-        grid-template-columns:
-          repeat(2,minmax(0,1fr));
-      }
-
-      .filter-controls {
-        grid-template-columns: 1fr;
-      }
-
-      .settings-card {
-        padding: 12px;
-      }
-
-      .footer-button {
-        min-width: 100px;
-        min-height: 43px;
-      }
-
-      .footer-brand {
-        font-size: 8px;
-        letter-spacing: .8px;
-      }
+    @media (max-width: 700px) {
+      .gemini-header { grid-template-columns: 1fr auto; }
+      .header-controls { grid-column: 1 / -1; justify-self: stretch; justify-content: flex-end; }
+      .payment-panel { grid-template-columns: 1fr; }
+      .payment-control { justify-content: space-between; }
+      .payment-state { text-align: left; }
+      .summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .page-badge { display: none; }
+      .calendar-layout { grid-template-columns: 1fr; }
+      .date-targets { flex-direction: row; }
+      .date-targets button { flex: 1; }
+      .calendar-actions { margin-top: 0; }
     }
 
-    @media (max-width: 420px) {
-
-      .footer-brand {
-        display: none;
-      }
-
-      .summary-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .date-target-switch {
-        gap: 6px;
-      }
-
-      .calendar-modal {
-        padding: 10px;
-      }
-
-      .calendar-day {
-        height: 36px;
-      }
+    @media (max-width: 480px) {
+      .sales-page { padding: 6px; }
+      .header-controls { gap: 4px; }
+      .header-button { flex: 1; }
+      .filter-controls { grid-template-columns: 1fr; }
+      .quick-filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .page-footer > span { display: none; }
+      .summary-box { align-items: flex-start; flex-direction: column; }
+      .calendar-grid { gap: 3px; }
+      .day-button { min-height: 44px; }
     }
-
-    @media (max-height: 650px) {
-
-      .sales-page {
-        gap: 9px;
-      }
-
-      .settings-card {
-        padding: 13px;
-        margin-bottom: 10px;
-      }
-
-      .summary-card {
-        min-height: 65px;
-      }
-
-      .calendar-modal {
-        padding: 12px;
-      }
-
-      .calendar-day {
-        height: 34px;
-      }
-
-      .menu-footer {
-        min-height: 48px;
-      }
-
-      .footer-button {
-        min-height: 40px;
-      }
-    }
-
   `]
 })
 export class PaymentLog implements OnInit, OnDestroy {
-
   readonly store = inject(StoreService);
 
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
 
-  private readonly paymentApi =
-    '/api/v1/settings/payment';
+  private readonly paymentApi = '/api/v1/settings/payment';
+  private readonly salesApi = '/api/v1/admin/orders';
 
-  private readonly salesApi =
-    '/api/v1/admin/orders';
+  @ViewChild('calendarDialog', { static: true })
+  private calendarDialog!: ElementRef<HTMLDialogElement>;
 
   private clockTimer?: ReturnType<typeof setInterval>;
   private destroyed = false;
-
-  /* ========================================
-     CLOCK
-  ======================================== */
 
   readonly timeText = signal('');
   readonly dateText = signal('');
@@ -2734,67 +1122,45 @@ export class PaymentLog implements OnInit, OnDestroy {
   message = '';
   messageType: 'success' | 'error' = 'success';
 
-  /* ========================================
-     BACKEND STATE
-  ======================================== */
-
   loading = false;
+  paymentLoading = false;
   paymentSaving = false;
-  paymentLoaded = false;
-
-  paymentRequired = true;
+  paymentRequired: boolean | null = null;
+  recordsError = false;
 
   records: SalesRecord[] = [];
-
-  /* ========================================
-     FILTERS
-  ======================================== */
+  filteredRecords: SalesRecord[] = [];
+  paidCount = 0;
+  freeCount = 0;
+  totalSales = 0;
 
   fromDate = '';
   toDate = '';
-
-  statusFilter: PaymentStatus | 'ALL' = 'ALL';
-
-  calendarOpen = false;
-
-  selectedDateTarget: 'from' | 'to' = 'from';
-
-  calendarMonth = new Date();
-
-  private draftFromDate = '';
-  private draftToDate = '';
-
-  readonly weekdays = [
-    'Mon', 'Tue', 'Wed', 'Thu',
-    'Fri', 'Sat', 'Sun'
-  ];
-
-  readonly quickFilters: {
-    label: string;
-    value: QuickFilter;
-  }[] = [
-      { label: 'Today', value: 'TODAY' },
-      { label: 'Yesterday', value: 'YESTERDAY' },
-      { label: 'Last 7 Days', value: 'LAST_7' },
-      { label: 'Last 30 Days', value: 'LAST_30' },
-      { label: 'This Month', value: 'THIS_MONTH' },
-      { label: 'All Time', value: 'ALL' }
-    ];
-
+  statusFilter: StatusFilter = 'ALL';
   activeQuickFilter: QuickFilter | null = 'ALL';
 
-  /* ========================================
-     LIFECYCLE
-  ======================================== */
+  selectedDateTarget: DateTarget = 'from';
+  draftFromDate = '';
+  draftToDate = '';
+  calendarMonth = new Date();
+  calendarMonthLabel = '';
+  calendarDays: CalendarDay[] = [];
+  todayValue = '';
+
+  readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  readonly quickFilters: { label: string; value: QuickFilter }[] = [
+    { label: 'Today', value: 'TODAY' },
+    { label: 'Yesterday', value: 'YESTERDAY' },
+    { label: 'Last 7 Days', value: 'LAST_7' },
+    { label: 'Last 30 Days', value: 'LAST_30' },
+    { label: 'This Month', value: 'THIS_MONTH' },
+    { label: 'All Time', value: 'ALL' }
+  ];
 
   ngOnInit(): void {
-    this.destroyed = false;
     this.updateClock();
-
-    this.clockTimer = setInterval(() => {
-      this.updateClock();
-    }, 1000);
-
+    this.clockTimer = setInterval(() => this.updateClock(), 1000);
     void this.refresh();
   }
 
@@ -2809,52 +1175,45 @@ export class PaymentLog implements OnInit, OnDestroy {
   private updateClock(): void {
     const now = new Date();
 
-    this.timeText.set(
-      now.toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true
-      })
-    );
+    this.timeText.set(now.toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    }));
 
-    this.dateText.set(
-      now.toLocaleDateString('en-IN', {
-        weekday: 'short',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      })
-    );
+    this.dateText.set(now.toLocaleDateString('en-IN', {
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    }));
+
+    const currentDay = this.toDateString(now);
+
+    if (this.todayValue !== currentDay) {
+      this.todayValue = currentDay;
+
+      if (this.activeQuickFilter && this.activeQuickFilter !== 'ALL') {
+        this.applyQuickFilter(this.activeQuickFilter);
+      }
+    }
   }
 
-  /* ========================================
-     WI-FI
-  ======================================== */
+  /* Header and navigation */
 
   get wifiLevel(): string {
-    const level = String(
-      this.store.status()?.wifi?.level ?? ''
-    ).toLowerCase();
+    const level = String(this.store.status()?.wifi?.level ?? '').toLowerCase();
 
-    if (
-      ['good', 'high', 'excellent', 'strong']
-        .some(value => level.includes(value))
-    ) {
+    if (['good', 'high', 'excellent', 'strong'].some(word => level.includes(word))) {
       return 'good';
     }
 
-    if (
-      ['medium', 'fair', 'moderate']
-        .some(value => level.includes(value))
-    ) {
+    if (['medium', 'fair', 'moderate'].some(word => level.includes(word))) {
       return 'medium';
     }
 
-    if (
-      ['low', 'weak', 'poor', 'bad']
-        .some(value => level.includes(value))
-    ) {
+    if (['low', 'weak', 'poor', 'bad'].some(word => level.includes(word))) {
       return 'low';
     }
 
@@ -2863,17 +1222,10 @@ export class PaymentLog implements OnInit, OnDestroy {
 
   get wifiText(): string {
     switch (this.wifiLevel) {
-      case 'good':
-        return 'Excellent';
-
-      case 'medium':
-        return 'Average';
-
-      case 'low':
-        return 'Weak';
-
-      default:
-        return 'No Signal';
+      case 'good': return 'Excellent';
+      case 'medium': return 'Average';
+      case 'low': return 'Weak';
+      default: return 'No Signal';
     }
   }
 
@@ -2881,62 +1233,80 @@ export class PaymentLog implements OnInit, OnDestroy {
     void this.router.navigateByUrl('/wifi');
   }
 
-  /* ========================================
-     LOAD PAYMENT CONFIGURATION
-  ======================================== */
+  goBack(): void {
+    void this.router.navigateByUrl('/settings/maintenance');
+  }
 
-  private async loadPaymentSetting(): Promise<void> {
+  home(): void {
+    void this.router.navigateByUrl('/');
+  }
+
+  /* Refresh and payment settings */
+
+  async refresh(): Promise<void> {
+    if (this.loading || this.paymentSaving) return;
+
+    this.loading = true;
+    this.clearMessage();
+
+    try {
+      const errors = await Promise.all([
+        this.loadPaymentSetting(),
+        this.loadSalesRecords()
+      ]);
+
+      if (this.destroyed) return;
+
+      const details = errors.filter((value): value is string => value !== null);
+
+      if (details.length > 0) {
+        this.showError(details.join(' '));
+      }
+    } finally {
+      if (!this.destroyed) this.loading = false;
+    }
+  }
+
+  private async loadPaymentSetting(): Promise<string | null> {
+    this.paymentLoading = true;
+
     try {
       const result = await firstValueFrom(
-        this.http.get<PaymentSettingsResponse>(
-          this.paymentApi
-        )
+        this.http.get<PaymentSettingsResponse>(this.paymentApi)
       );
-
-      if (this.destroyed) {
-        return;
-      }
 
       if (typeof result?.upi_enabled !== 'boolean') {
-        throw new Error(
-          'Invalid payment configuration received.'
-        );
+        throw new Error('Invalid payment configuration received.');
       }
 
-      this.paymentRequired = result.upi_enabled;
-      this.paymentLoaded = true;
+      if (!this.destroyed) {
+        this.paymentRequired = result.upi_enabled;
+      }
 
+      return null;
     } catch (error) {
-      if (this.destroyed) {
-        return;
+      if (!this.destroyed) {
+        this.paymentRequired = null;
       }
 
-      this.paymentLoaded = false;
-
-      this.showError(
-        'Could not load payment settings: ' +
-        this.getErrorMessage(error)
-      );
+      return 'Could not load payment settings. ' + this.getErrorMessage(error);
+    } finally {
+      if (!this.destroyed) this.paymentLoading = false;
     }
   }
 
-  onPaymentToggle(event: Event): void {
-    const input = event.target as HTMLInputElement;
+  async onPaymentToggle(input: HTMLInputElement): Promise<void> {
     const enabled = input.checked;
 
-    input.checked = this.paymentRequired;
+    // Keep the switch on the last confirmed setting while saving.
+    input.checked = this.paymentRequired === true;
 
-    void this.savePaymentSetting(enabled);
-  }
-
-  async savePaymentSetting(
-    enabled: boolean
-  ): Promise<void> {
-    if (this.paymentSaving || !this.paymentLoaded) {
-      return;
-    }
-
-    if (enabled === this.paymentRequired) {
+    if (
+      this.paymentLoading ||
+      this.paymentSaving ||
+      this.paymentRequired === null ||
+      enabled === this.paymentRequired
+    ) {
       return;
     }
 
@@ -2947,246 +1317,163 @@ export class PaymentLog implements OnInit, OnDestroy {
       const result = await firstValueFrom(
         this.http.put<PaymentSettingsResponse>(
           this.paymentApi,
-          {
-            upi_enabled: enabled
-          }
+          { upi_enabled: enabled }
         )
       );
 
-      if (this.destroyed) {
-        return;
-      }
+      if (this.destroyed) return;
 
       if (typeof result?.upi_enabled !== 'boolean') {
-        throw new Error(
-          'Backend did not confirm payment mode.'
-        );
+        throw new Error('Backend did not confirm the payment mode.');
       }
 
       this.paymentRequired = result.upi_enabled;
 
       if (result.upi_enabled !== enabled) {
-        this.showError(
-          'Backend did not apply the requested payment mode.'
-        );
-      } else {
-        this.showSuccess(
-          enabled
-            ? 'Payment requirement enabled on the backend.'
-            : 'Payment requirement disabled. Free dispensing is enabled.'
-        );
-      }
-
-    } catch (error) {
-      if (this.destroyed) {
+        this.showError('The machine did not apply the requested payment mode.');
         return;
       }
 
-      this.showError(
-        'Could not change payment mode: ' +
-        this.getErrorMessage(error)
+      this.showSuccess(
+        enabled
+          ? 'Payment requirement enabled.'
+          : 'Payment requirement disabled. Free dispensing is enabled.'
       );
-
-    } finally {
+    } catch (error) {
       if (!this.destroyed) {
-        this.paymentSaving = false;
+        this.showError('Could not confirm the payment change. ' + this.getErrorMessage(error));
       }
+    } finally {
+      if (!this.destroyed) this.paymentSaving = false;
     }
   }
 
-  /* ========================================
-     LOAD SALES RECORDS
-  ======================================== */
+  /* Order history */
 
-  private async loadSalesRecords(): Promise<void> {
+  private async loadSalesRecords(): Promise<string | null> {
+    const collected: BackendOrder[] = [];
+    const pageSize = 100;
+    const maxPages = 100;
+
     try {
-      const collected: BackendOrder[] = [];
-
-      const pageSize = 100;
-      const maxPages = 100;
-
       for (let page = 0; page < maxPages; page++) {
-
         const response = await firstValueFrom(
-          this.http.get<
-            OrderHistoryResponse | BackendOrder[]
-          >(
-            this.salesApi,
-            {
-              params: {
-                limit: String(pageSize),
-                offset: String(page * pageSize)
-              }
+          this.http.get<OrderHistoryResponse | BackendOrder[]>(this.salesApi, {
+            params: {
+              limit: String(pageSize),
+              offset: String(page * pageSize)
             }
-          )
+          })
         );
 
-        if (this.destroyed) {
-          return;
-        }
+        if (this.destroyed) return null;
 
-        let batch: BackendOrder[];
-        let total: number | undefined;
+        const batch = Array.isArray(response)
+          ? response
+          : response?.items ?? response?.orders;
 
-        if (Array.isArray(response)) {
-          batch = response;
-
-        } else {
-          const candidates =
-            response.items ?? response.orders;
-
-          if (!Array.isArray(candidates)) {
-            throw new Error(
-              'Unexpected order history response format.'
-            );
-          }
-
-          batch = candidates;
-          total = response.total;
+        if (!Array.isArray(batch)) {
+          throw new Error('Unexpected order history response format.');
         }
 
         collected.push(...batch);
 
+        const total = Array.isArray(response) ? undefined : response.total;
+
         if (
           batch.length < pageSize ||
-          (typeof total === 'number' &&
-            collected.length >= total)
+          (typeof total === 'number' && collected.length >= total)
         ) {
           break;
         }
 
         if (page === maxPages - 1) {
-          throw new Error(
-            'Order history exceeds the current retrieval limit.'
-          );
+          throw new Error('Order history exceeds the current retrieval limit.');
         }
       }
 
-      this.records = collected
-        .map(order => this.mapOrder(order))
-        .filter((record): record is SalesRecord =>
-          record !== null
-        )
-        .sort((a, b) => {
-          const dateComparison =
-            b.date.localeCompare(a.date);
+      // Offset pages can overlap when new orders arrive during a refresh.
+      const byId = new Map<string, SalesRecord>();
 
-          return dateComparison ||
-            b.time.localeCompare(a.time);
-        });
-
-    } catch (error) {
-      if (this.destroyed) {
-        return;
+      for (const order of collected) {
+        const record = this.mapOrder(order);
+        if (record) byId.set(record.id, record);
       }
 
-      this.showError(
-        'Could not load sales records: ' +
-        this.getErrorMessage(error)
+      this.records = Array.from(byId.values()).sort(
+        (a, b) => b.timestamp - a.timestamp
       );
+
+      this.recordsError = false;
+      this.updateFilteredRecords();
+      return null;
+    } catch (error) {
+      if (!this.destroyed) this.recordsError = true;
+
+      const previous = this.records.length > 0
+        ? ' Showing the last loaded records.'
+        : '';
+
+      return 'Could not load sales records. ' + this.getErrorMessage(error) + previous;
     }
   }
 
-  private mapOrder(
-    order: BackendOrder
-  ): SalesRecord | null {
-
-    if (!order || !order.id) {
+  private mapOrder(order: BackendOrder): SalesRecord | null {
+    if (!order || order.id === null || order.id === undefined || order.id === '') {
       return null;
     }
 
-    const timestamp = this.parseTimestamp(
-      order.created_at
-    );
-
-    if (!timestamp) {
-      return null;
-    }
+    const timestamp = this.parseTimestamp(order.created_at);
+    if (timestamp === null) return null;
 
     const date = new Date(timestamp);
+    const state = String(order.state ?? '').trim().toUpperCase();
+    const mode = String(order.mode ?? '').trim().toLowerCase();
 
-    const state = String(
-      order.state ?? ''
-    ).toUpperCase();
+    const status = this.mapStatus(state, mode, order.paid === true);
+    const price = Number(order.price_rupees ?? 0);
 
-    const mode = String(
-      order.mode ?? ''
-    ).toLowerCase();
+    let paymentMethod = mode.toUpperCase() || 'Unknown';
 
-    const status = this.mapStatus(
-      state,
-      mode,
-      Boolean(order.paid)
-    );
-
-    const amount =
-      status === 'PAID'
-        ? Number(order.price_rupees ?? 0)
-        : 0;
+    if (mode === 'upi') paymentMethod = 'UPI';
+    if (mode === 'cash') paymentMethod = status === 'FREE' ? 'No Payment' : 'Cash Mode';
 
     return {
       id: String(order.id),
-
+      timestamp,
       date: this.toDateString(date),
-
       time: date.toLocaleTimeString('en-IN', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: true
       }),
-
       coffeeType: this.getDrinkName(order.drink),
-
-      amount: Number.isFinite(amount)
-        ? Math.max(0, amount)
-        : 0,
-
-      paymentMethod:
-        mode === 'upi'
-          ? 'UPI'
-          : mode === 'cash' && status === 'FREE'
-            ? 'No Payment'
-            : mode === 'cash'
-              ? 'Cash Mode'
-              : mode.toUpperCase() || 'Unknown',
-
+      amount: status === 'PAID' && Number.isFinite(price) ? Math.max(0, price) : 0,
+      paymentMethod,
       status
     };
   }
 
-  private mapStatus(
-    state: string,
-    mode: string,
-    paid: boolean
-  ): PaymentStatus {
-
+  private mapStatus(state: string, mode: string, paid: boolean): PaymentStatus {
     if (state === 'DONE') {
-      if (paid && mode === 'upi') {
-        return 'PAID';
-      }
-
-      if (!paid && mode === 'cash') {
-        return 'FREE';
-      }
+      if (paid && mode === 'upi') return 'PAID';
+      if (!paid && mode === 'cash') return 'FREE';
     }
 
-    if (
-      state === 'PAYMENT_FAILED' ||
-      state === 'PAYMENT_TIMEOUT' ||
-      state === 'DISPENSE_FAILED' ||
-      state === 'CANCELLED' ||
-      state === 'EXPIRED'
-    ) {
-      return 'FAILED';
-    }
+    switch (state) {
+      case 'PAYMENT_FAILED':
+      case 'PAYMENT_TIMEOUT':
+      case 'DISPENSE_FAILED':
+      case 'CANCELLED':
+      case 'EXPIRED':
+        return 'FAILED';
 
-    return 'PENDING';
+      default:
+        return 'PENDING';
+    }
   }
 
-  private getDrinkName(
-    drink: number | string
-  ): string {
-
+  private getDrinkName(drink: number | string): string {
     const names: Record<string, string> = {
       coffee: 'Coffee',
       black_coffee: 'Black Coffee',
@@ -3194,483 +1481,299 @@ export class PaymentLog implements OnInit, OnDestroy {
       hot_water: 'Hot Water'
     };
 
-    const key = String(drink).toLowerCase();
-
-    return names[key] ?? `Drink ${drink}`;
+    const key = String(drink).trim().toLowerCase();
+    return names[key] ?? ('Drink ' + drink);
   }
 
-  private parseTimestamp(
-    value: number | string | null | undefined
-  ): number | null {
-
-    if (value === null || value === undefined) {
-      return null;
-    }
-
-    if (typeof value === 'number') {
-      if (!Number.isFinite(value)) {
-        return null;
-      }
-
-      return value < 1e11
-        ? value * 1000
-        : value;
-    }
+  private parseTimestamp(value: number | string | null | undefined): number | null {
+    if (value === null || value === undefined) return null;
+    if (typeof value === 'string' && value.trim() === '') return null;
 
     const numeric = Number(value);
+    let timestamp: number;
 
-    if (value.trim() && Number.isFinite(numeric)) {
-      return numeric < 1e11
-        ? numeric * 1000
-        : numeric;
+    if (Number.isFinite(numeric)) {
+      timestamp = Math.abs(numeric) < 1e11 ? numeric * 1000 : numeric;
+    } else {
+      timestamp = Date.parse(String(value));
     }
 
-    const parsed = Date.parse(value);
-
-    return Number.isFinite(parsed)
-      ? parsed
-      : null;
+    return Number.isFinite(new Date(timestamp).getTime()) ? timestamp : null;
   }
 
-  private getErrorMessage(error: unknown): string {
-    if (error instanceof HttpErrorResponse) {
-      const body = error.error;
+  /* Filtered records and totals */
 
-      const backendMessage =
-        body?.error?.message ??
-        body?.detail;
+  private updateFilteredRecords(): void {
+    this.filteredRecords = this.records.filter(record =>
+      (!this.fromDate || record.date >= this.fromDate) &&
+      (!this.toDate || record.date <= this.toDate) &&
+      (this.statusFilter === 'ALL' || record.status === this.statusFilter)
+    );
 
-      if (typeof backendMessage === 'string') {
-        return backendMessage;
+    this.paidCount = 0;
+    this.freeCount = 0;
+    let paidPaise = 0;
+
+    for (const record of this.filteredRecords) {
+      if (record.status === 'PAID') {
+        this.paidCount++;
+        paidPaise += Math.round(record.amount * 100);
+      } else if (record.status === 'FREE') {
+        this.freeCount++;
       }
-
-      if (error.status === 401 || error.status === 403) {
-        return 'Administrator authentication or permission required.';
-      }
-
-      if (error.status === 404) {
-        return 'Backend API endpoint not found.';
-      }
-
-      if (error.status === 0) {
-        return 'Backend connection unavailable.';
-      }
-
-      return `HTTP ${error.status}`;
     }
 
-    if (error instanceof Error) {
-      return error.message;
-    }
-
-    return 'Unknown error.';
-  }
-
-  /* ========================================
-     FILTERED RECORDS
-  ======================================== */
-
-  get filteredRecords(): SalesRecord[] {
-    return this.records.filter(record => {
-      const matchesFrom =
-        !this.fromDate ||
-        record.date >= this.fromDate;
-
-      const matchesTo =
-        !this.toDate ||
-        record.date <= this.toDate;
-
-      const matchesStatus =
-        this.statusFilter === 'ALL' ||
-        record.status === this.statusFilter;
-
-      return matchesFrom &&
-        matchesTo &&
-        matchesStatus;
-    });
-  }
-
-  get paidCount(): number {
-    return this.filteredRecords.filter(
-      record => record.status === 'PAID'
-    ).length;
-  }
-
-  get freeCount(): number {
-    return this.filteredRecords.filter(
-      record => record.status === 'FREE'
-    ).length;
-  }
-
-  get totalSales(): number {
-    return this.filteredRecords
-      .filter(record => record.status === 'PAID')
-      .reduce(
-        (sum, record) => sum + record.amount,
-        0
-      );
+    this.totalSales = paidPaise / 100;
   }
 
   get activeFilterDescription(): string {
-    if (this.activeQuickFilter) {
-      const selected = this.quickFilters.find(
-        filter => filter.value === this.activeQuickFilter
-      );
-
-      return selected?.label ?? 'Custom date range';
-    }
-
-    return this.fromDate || this.toDate
-      ? 'Custom date range'
-      : 'All dates';
+    const filter = this.quickFilters.find(option => option.value === this.activeQuickFilter);
+    return filter?.label ?? (this.fromDate || this.toDate ? 'Custom date range' : 'All dates');
   }
-
-  /* ========================================
-     CALENDAR
-  ======================================== */
-
-  get calendarMonthLabel(): string {
-    return this.calendarMonth.toLocaleDateString(
-      'en-IN',
-      {
-        month: 'long',
-        year: 'numeric'
-      }
-    );
-  }
-
-  get calendarDays(): CalendarDay[] {
-    const year = this.calendarMonth.getFullYear();
-    const month = this.calendarMonth.getMonth();
-
-    const firstDay = new Date(year, month, 1);
-    const startOffset = (firstDay.getDay() + 6) % 7;
-
-    const selectedValue =
-      this.selectedDateTarget === 'from'
-        ? this.draftFromDate
-        : this.draftToDate;
-
-    const todayValue = this.toDateString(new Date());
-
-    const days: CalendarDay[] = [];
-
-    for (let i = 0; i < 42; i++) {
-      const date = new Date(
-        year,
-        month,
-        i - startOffset + 1
-      );
-
-      const value = this.toDateString(date);
-
-      days.push({
-        date,
-        value,
-        dayNumber: date.getDate(),
-        selected: value === selectedValue,
-        today: value === todayValue
-      });
-    }
-
-    return days;
-  }
-
-  /* ========================================
-     QUICK FILTERS
-  ======================================== */
 
   applyQuickFilter(filter: QuickFilter): void {
-    const today = this.startOfDay(new Date());
-
     this.activeQuickFilter = filter;
+
+    if (filter === 'ALL') {
+      this.fromDate = '';
+      this.toDate = '';
+      this.updateFilteredRecords();
+      return;
+    }
+
+    const now = new Date();
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const start = new Date(end.getTime());
 
     switch (filter) {
       case 'TODAY':
-        this.fromDate = this.toDateString(today);
-        this.toDate = this.toDateString(today);
         break;
 
-      case 'YESTERDAY': {
-        const yesterday = this.addDays(today, -1);
-
-        this.fromDate = this.toDateString(yesterday);
-        this.toDate = this.toDateString(yesterday);
+      case 'YESTERDAY':
+        start.setDate(start.getDate() - 1);
+        end.setDate(end.getDate() - 1);
         break;
-      }
 
       case 'LAST_7':
-        this.fromDate = this.toDateString(
-          this.addDays(today, -6)
-        );
-        this.toDate = this.toDateString(today);
+        start.setDate(start.getDate() - 6);
         break;
 
       case 'LAST_30':
-        this.fromDate = this.toDateString(
-          this.addDays(today, -29)
-        );
-        this.toDate = this.toDateString(today);
+        start.setDate(start.getDate() - 29);
         break;
 
       case 'THIS_MONTH':
-        this.fromDate = this.toDateString(
-          new Date(
-            today.getFullYear(),
-            today.getMonth(),
-            1
-          )
-        );
-        this.toDate = this.toDateString(today);
-        break;
-
-      case 'ALL':
-        this.fromDate = '';
-        this.toDate = '';
+        start.setDate(1);
         break;
     }
+
+    this.fromDate = this.toDateString(start);
+    this.toDate = this.toDateString(end);
+    this.updateFilteredRecords();
   }
 
-  openCalendar(target: 'from' | 'to'): void {
-    this.selectedDateTarget = target;
+  onStatusChange(value: string): void {
+    switch (value) {
+      case 'PAID':
+      case 'FREE':
+      case 'FAILED':
+      case 'PENDING':
+        this.statusFilter = value;
+        break;
 
+      default:
+        this.statusFilter = 'ALL';
+    }
+
+    this.updateFilteredRecords();
+  }
+
+  clearFilters(): void {
+    this.statusFilter = 'ALL';
+    this.draftFromDate = '';
+    this.draftToDate = '';
+    this.applyQuickFilter('ALL');
+  }
+
+  /* Calendar */
+
+  get selectedDraftDate(): string {
+    return this.selectedDateTarget === 'from' ? this.draftFromDate : this.draftToDate;
+  }
+
+  openCalendar(target: DateTarget): void {
     this.draftFromDate = this.fromDate;
     this.draftToDate = this.toDate;
-
-    const selectedDate =
-      target === 'from'
-        ? this.draftFromDate
-        : this.draftToDate;
-
-    this.calendarMonth = selectedDate
-      ? this.parseDate(selectedDate)
-      : new Date();
-
-    this.calendarOpen = true;
-  }
-
-  switchCalendarTarget(target: 'from' | 'to'): void {
     this.selectedDateTarget = target;
 
-    const selectedDate =
-      target === 'from'
-        ? this.draftFromDate
-        : this.draftToDate;
+    const selected = this.selectedDraftDate;
+    this.setCalendarMonth(selected ? this.parseDate(selected) : new Date());
 
-    if (selectedDate) {
-      this.calendarMonth = this.parseDate(selectedDate);
+    const dialog = this.calendarDialog.nativeElement;
+    if (!dialog.open) dialog.showModal();
+  }
+
+  switchCalendarTarget(target: DateTarget): void {
+    this.selectedDateTarget = target;
+
+    if (this.selectedDraftDate) {
+      this.setCalendarMonth(this.parseDate(this.selectedDraftDate));
     }
+  }
+
+  private setCalendarMonth(date: Date): void {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+
+    this.calendarMonth = new Date(year, month, 1);
+
+    this.calendarMonthLabel = this.calendarMonth.toLocaleDateString('en-IN', {
+      month: 'long',
+      year: 'numeric'
+    });
+
+    const offset = (this.calendarMonth.getDay() + 6) % 7;
+    const days: CalendarDay[] = [];
+
+    for (let index = 0; index < 42; index++) {
+      const cellDate = new Date(year, month, index - offset + 1);
+
+      days.push({
+        date: cellDate,
+        value: this.toDateString(cellDate),
+        dayNumber: cellDate.getDate(),
+        outsideMonth: cellDate.getMonth() !== month
+      });
+    }
+
+    this.calendarDays = days;
   }
 
   changeMonth(direction: number): void {
-    this.calendarMonth = new Date(
+    this.setCalendarMonth(new Date(
       this.calendarMonth.getFullYear(),
       this.calendarMonth.getMonth() + direction,
       1
-    );
+    ));
   }
 
-  selectCalendarDate(day: CalendarDay): void {
-    if (this.selectedDateTarget === 'from') {
-      this.draftFromDate = day.value;
+  selectCalendarDate(date: Date): void {
+    const value = this.toDateString(date);
 
-      if (
-        this.draftToDate &&
-        this.draftFromDate > this.draftToDate
-      ) {
+    if (this.selectedDateTarget === 'from') {
+      this.draftFromDate = value;
+
+      if (this.draftToDate && this.draftToDate < value) {
         this.draftToDate = '';
       }
-
     } else {
-      this.draftToDate = day.value;
+      this.draftToDate = value;
 
-      if (
-        this.draftFromDate &&
-        this.draftToDate < this.draftFromDate
-      ) {
+      if (this.draftFromDate && this.draftFromDate > value) {
         this.draftFromDate = '';
       }
     }
 
-    this.calendarMonth = new Date(
-      day.date.getFullYear(),
-      day.date.getMonth(),
-      1
-    );
+    if (
+      date.getFullYear() !== this.calendarMonth.getFullYear() ||
+      date.getMonth() !== this.calendarMonth.getMonth()
+    ) {
+      this.setCalendarMonth(date);
+    }
   }
 
   selectToday(): void {
-    const today = this.toDateString(new Date());
-
-    if (this.selectedDateTarget === 'from') {
-      this.draftFromDate = today;
-
-      if (
-        this.draftToDate &&
-        this.draftFromDate > this.draftToDate
-      ) {
-        this.draftToDate = '';
-      }
-
-    } else {
-      this.draftToDate = today;
-
-      if (
-        this.draftFromDate &&
-        this.draftToDate < this.draftFromDate
-      ) {
-        this.draftFromDate = '';
-      }
-    }
-
-    this.calendarMonth = new Date();
+    this.selectCalendarDate(new Date());
   }
 
   applyCalendarSelection(): void {
     this.fromDate = this.draftFromDate;
     this.toDate = this.draftToDate;
+    this.activeQuickFilter = this.fromDate || this.toDate ? null : 'ALL';
 
-    this.activeQuickFilter = null;
-    this.calendarOpen = false;
+    this.updateFilteredRecords();
+    this.closeCalendar();
   }
 
   closeCalendar(): void {
-    this.calendarOpen = false;
+    this.calendarDialog.nativeElement.close();
+  }
 
+  onCalendarClosed(): void {
     this.draftFromDate = this.fromDate;
     this.draftToDate = this.toDate;
   }
 
-  /* ========================================
-     STATUS FILTER
-  ======================================== */
+  onDialogClick(event: MouseEvent): void {
+    const dialog = this.calendarDialog.nativeElement;
+    if (event.target !== dialog) return;
 
-  onStatusChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+    const bounds = dialog.getBoundingClientRect();
+    const outside =
+      event.clientX < bounds.left ||
+      event.clientX > bounds.right ||
+      event.clientY < bounds.top ||
+      event.clientY > bounds.bottom;
 
-    this.statusFilter = value as PaymentStatus | 'ALL';
+    if (outside) this.closeCalendar();
   }
 
-  clearFilters(): void {
-    this.fromDate = '';
-    this.toDate = '';
-    this.statusFilter = 'ALL';
-    this.activeQuickFilter = 'ALL';
-
-    this.calendarOpen = false;
-    this.draftFromDate = '';
-    this.draftToDate = '';
-  }
-
-  /* ========================================
-     REFRESH
-  ======================================== */
-
-  async refresh(): Promise<void> {
-    if (this.loading || this.paymentSaving) {
-      return;
-    }
-
-    this.loading = true;
-    this.clearMessage();
-    this.updateClock();
-
-    try {
-      await Promise.all([
-        this.loadPaymentSetting(),
-        this.loadSalesRecords()
-      ]);
-
-    } finally {
-      if (!this.destroyed) {
-        this.loading = false;
-      }
-    }
-  }
-
-  /* ========================================
-     DATE HELPERS
-  ======================================== */
-
-  formatDate(value: string): string {
-    if (!value) {
-      return '';
-    }
-
-    return this.parseDate(value)
-      .toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      });
-  }
-
-  private startOfDay(date: Date): Date {
-    return new Date(
-      date.getFullYear(),
-      date.getMonth(),
-      date.getDate()
-    );
-  }
-
-  private addDays(date: Date, amount: number): Date {
-    const result = new Date(date);
-
-    result.setDate(result.getDate() + amount);
-
-    return result;
-  }
+  /* Date formatting */
 
   private toDateString(date: Date): string {
     const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
 
-    const month = String(
-      date.getMonth() + 1
-    ).padStart(2, '0');
-
-    const day = String(
-      date.getDate()
-    ).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
+    return [year, month, day].join('-');
   }
 
   private parseDate(value: string): Date {
-    const [year, month, day] =
-      value.split('-').map(Number);
-
+    const [year, month, day] = value.split('-').map(Number);
     return new Date(year, month - 1, day);
   }
 
-  /* ========================================
-     NAVIGATION
-  ======================================== */
+  formatDate(value: string): string {
+    if (!value) return '';
 
-  goBack(): void {
-    void this.router.navigateByUrl(
-      '/settings/maintenance'
-    );
+    return this.parseDate(value).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
   }
 
-  home(): void {
-    void this.router.navigateByUrl('/');
-  }
+  /* Messages */
 
-  /* ========================================
-     MESSAGES
-  ======================================== */
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const detail = error.error?.error?.message ?? error.error?.detail;
+
+      if (typeof detail === 'string' && detail.trim()) return detail;
+
+      switch (error.status) {
+        case 0: return 'Backend connection unavailable.';
+        case 401:
+        case 403: return 'Administrator authentication or permission required.';
+        case 404: return 'Backend API endpoint not found.';
+        default: return 'HTTP ' + error.status;
+      }
+    }
+
+    return error instanceof Error ? error.message : 'Unknown error.';
+  }
 
   clearMessage(): void {
     this.message = '';
   }
 
   private showSuccess(text: string): void {
-    this.message = text;
     this.messageType = 'success';
+    this.message = text;
   }
 
   private showError(text: string): void {
-    this.message = text;
     this.messageType = 'error';
+    this.message = text;
   }
 }

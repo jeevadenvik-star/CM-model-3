@@ -1,6 +1,3 @@
-
-import { CommonModule } from '@angular/common';
-
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,43 +7,26 @@ import {
   inject,
   signal
 } from '@angular/core';
-
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
-/* ============================================================
-   GEMINI AUTOMATIC COFFEE MACHINE
-   GENERAL SETTINGS
-
-   Current persistence:
-   Kiosk browser localStorage
-
-   BACKEND INTEGRATION STATUS:
-   General Settings API not yet implemented.
-
-   IMPORTANT:
-   These preferences do not currently modify
-   Linux brightness, power management, or
-   hardware/controller operating modes.
-============================================================ */
+type TemperatureUnit = 'Celsius' | 'Fahrenheit';
+type SettingsSection = 'display' | 'preferences' | 'power';
+type MinutesField = 'screenTimeout' | 'standbyMinutes';
 
 interface GeneralValues {
   brightness: number;
   screenTimeout: number;
-  temperatureUnit: 'Celsius' | 'Fahrenheit';
+  temperatureUnit: TemperatureUnit;
   autoStandby: boolean;
   standbyMinutes: number;
 }
 
-type NumericField =
-  | 'brightness'
-  | 'screenTimeout'
-  | 'standbyMinutes';
-
-type SettingsSection =
-  | 'display'
-  | 'preferences'
-  | 'power';
+// A number input can be empty while the operator is editing it.
+interface GeneralDraft extends Omit<GeneralValues, MinutesField> {
+  screenTimeout: number | null;
+  standbyMinutes: number | null;
+}
 
 const STORAGE_KEY = 'gemini_general_settings_v1';
 
@@ -58,1763 +38,728 @@ const DEFAULT_SETTINGS: GeneralValues = {
   standbyMinutes: 30
 };
 
+function wholeNumberInRange(
+  value: unknown,
+  min: number,
+  max: number
+): value is number {
+  return typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= min &&
+    value <= max;
+}
+
+function validBrightness(value: unknown): value is number {
+  return wholeNumberInRange(value, 10, 100) && value % 5 === 0;
+}
+
+function validUnit(value: unknown): value is TemperatureUnit {
+  return value === 'Celsius' || value === 'Fahrenheit';
+}
+
 @Component({
   selector: 'app-general-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
 
   template: `
     <main class="general-page">
-
-      <!-- GEMINI HEADER -->
       <header class="gemini-header">
-
-        <div class="gemini-brand">
-          <div class="gemini-brand-icon">☕</div>
-
-          <div class="gemini-brand-details">
+        <div class="brand">
+          <span class="icon-tile brand-icon" aria-hidden="true">☕</span>
+          <div class="brand-details">
             <h1>GEMINI</h1>
             <span>AUTOMATIC COFFEE MACHINE</span>
           </div>
         </div>
 
-        <div class="gemini-header-center">
-          <div class="gemini-clock">{{ timeText() }}</div>
-          <div class="gemini-date">{{ dateText() }}</div>
+        <div class="header-clock">
+          <strong>{{ timeText() }}</strong>
+          <span>{{ dateText() }}</span>
         </div>
-
-        <div class="gemini-header-right"></div>
-
       </header>
 
-      <!-- SCROLLABLE CONTENT -->
       <div class="general-content">
-
         <div class="page-heading">
-
           <div class="heading-left">
-            <div class="heading-icon">⚙️</div>
-
+            <span class="icon-tile" aria-hidden="true">⚙️</span>
             <div>
-              <span class="eyebrow">
-                MACHINE CONFIGURATION
-              </span>
-
+              <span class="eyebrow">MACHINE CONFIGURATION</span>
               <h2>General Settings</h2>
-
-              <p>
-                Manage machine preferences and display options
-              </p>
+              <p>Manage display, temperature unit and standby preferences.</p>
             </div>
           </div>
 
-          <button
-            class="refresh-btn"
-            type="button"
-            (click)="refresh()">
-
-            <span class="refresh-icon">↻</span>
-            Refresh
-
-          </button>
-
+          <button type="button" (click)="refresh()">↻ Refresh</button>
         </div>
 
-        <!-- MESSAGES -->
-        @if (message) {
-          <div class="status-message success">
-
-            <span>✓</span>
-            <span class="message-text">{{ message }}</span>
-
+        @if (message || error) {
+          <div
+            class="notice"
+            [class.success]="!!message"
+            [class.error]="!!error"
+            [attr.role]="error ? 'alert' : 'status'">
+            <span aria-hidden="true">{{ error ? '⚠' : '✓' }}</span>
+            <span class="notice-text">{{ error || message }}</span>
             <button
+              class="dismiss"
               type="button"
               aria-label="Dismiss message"
               (click)="clearMessages()">
               ×
             </button>
-
           </div>
         }
 
-        @if (error) {
-          <div class="status-message error">
-
-            <span>⚠</span>
-            <span class="message-text">{{ error }}</span>
-
-            <button
-              type="button"
-              aria-label="Dismiss error"
-              (click)="clearMessages()">
-              ×
-            </button>
-
+        <section class="settings-card" aria-labelledby="display-title">
+          <div class="card-heading">
+            <div>
+              <span class="eyebrow">DISPLAY CONFIGURATION</span>
+              <h2 id="display-title">Screen Settings</h2>
+            </div>
+            <span class="icon-tile" aria-hidden="true">▣</span>
           </div>
-        }
 
-        <section class="settings-content">
-
-          <!-- ===================================
-               DISPLAY SETTINGS
-          ==================================== -->
-
-          <section class="settings-card">
-
-            <div class="card-heading">
-
-              <div>
-                <span class="eyebrow">
-                  DISPLAY CONFIGURATION
-                </span>
-
-                <h2>Screen Settings</h2>
-
-                <p>
-                  Configure screen brightness and
-                  automatic timeout preferences.
-                </p>
+          <div class="field-grid">
+            <div class="field">
+              <div class="label-row">
+                <label for="brightness">Screen Brightness</label>
+                <strong>{{ values.brightness }}%</strong>
               </div>
 
-              <div class="card-icon">▣</div>
-
-            </div>
-
-            <div class="field-grid">
-
-              <!-- BRIGHTNESS -->
-              <div class="field">
-
-                <div class="label-row">
-                  <label for="brightness">
-                    Screen Brightness
-                  </label>
-
-                  <strong class="brightness-value">
-                    {{ values.brightness }}%
-                  </strong>
-                </div>
-
-                <div class="brightness-panel">
-
-                  <div class="brightness-symbols">
-                    <span>☀</span>
-                    <span>☀</span>
-                  </div>
-
-                  <input
-                    id="brightness"
-                    class="range-control"
-                    type="range"
-                    name="brightness"
-                    min="10"
-                    max="100"
-                    step="5"
-                    [(ngModel)]="values.brightness"
-                    (ngModelChange)="clearMessages()">
-
-                  <div class="range-labels">
-                    <span>Low</span>
-                    <span>High</span>
-                  </div>
-
-                </div>
-
-                <small>
-                  Saved as a display preference.
-                  Linux brightness control is not connected yet.
-                </small>
-
-              </div>
-
-              <!-- SCREEN TIMEOUT -->
-              <div class="field">
-
-                <label for="screenTimeout">
-                  Screen Timeout
-                </label>
-
-                <div class="number-control">
-
-                  <button
-                    class="step-btn"
-                    type="button"
-                    aria-label="Decrease screen timeout"
-                    [disabled]="values.screenTimeout <= 0"
-                    (click)="adjust('screenTimeout', -1)">
-                    −
-                  </button>
-
-                  <input
-                    id="screenTimeout"
-                    type="number"
-                    name="screenTimeout"
-                    min="0"
-                    max="120"
-                    step="1"
-                    [(ngModel)]="values.screenTimeout"
-                    (ngModelChange)="clearMessages()">
-
-                  <button
-                    class="step-btn plus"
-                    type="button"
-                    aria-label="Increase screen timeout"
-                    [disabled]="values.screenTimeout >= 120"
-                    (click)="adjust('screenTimeout', 1)">
-                    +
-                  </button>
-
-                  <span class="unit">Min</span>
-
-                </div>
-
-                <small>
-                  0 disables the timeout preference.
-                  Actual screen timeout is not connected yet.
-                </small>
-
-              </div>
-
-            </div>
-
-            <div class="card-actions">
-
-              <button
-                class="secondary-btn"
-                type="button"
-                (click)="cancel('display')">
-                Cancel
-              </button>
-
-              <button
-                class="primary-btn"
-                type="button"
-                (click)="save('display')">
-                ✓ Save Display
-              </button>
-
-            </div>
-
-          </section>
-
-          <!-- ===================================
-               TEMPERATURE UNIT
-          ==================================== -->
-
-          <section class="settings-card">
-
-            <div class="card-heading">
-
-              <div>
-                <span class="eyebrow">
-                  MACHINE PREFERENCES
-                </span>
-
-                <h2>Regional Preferences</h2>
-
-                <p>
-                  Configure the displayed temperature unit.
-                </p>
-              </div>
-
-              <div class="card-icon">🌡️</div>
-
-            </div>
-
-            <div class="field-grid single-field">
-
-              <div class="field">
-
-                <label for="temperatureUnit">
-                  Temperature Unit
-                </label>
-
-                <select
-                  id="temperatureUnit"
-                  name="temperatureUnit"
-                  [(ngModel)]="values.temperatureUnit"
+              <div class="brightness-panel">
+                <input
+                  id="brightness"
+                  name="brightness"
+                  type="range"
+                  min="10"
+                  max="100"
+                  step="5"
+                  [attr.aria-valuetext]="values.brightness + ' percent'"
+                  [(ngModel)]="values.brightness"
                   (ngModelChange)="clearMessages()">
 
-                  <option value="Celsius">
-                    Celsius (°C)
-                  </option>
-
-                  <option value="Fahrenheit">
-                    Fahrenheit (°F)
-                  </option>
-
-                </select>
-
-                <small>
-                  Temperature-unit preference for the
-                  kiosk. Other screens still use their
-                  existing units until integration.
-                </small>
-
+                <div class="range-labels" aria-hidden="true">
+                  <span>10% · Low</span>
+                  <span>100% · High</span>
+                </div>
               </div>
-
             </div>
 
-            <div class="preference-preview">
+            <div class="field">
+              <label for="screen-timeout">Screen Timeout</label>
 
-              <div class="preview-icon">🌡</div>
-
-              <div>
-                <span>SELECTED TEMPERATURE UNIT</span>
-
-                <strong>
-                  {{ values.temperatureUnit }}
-                  {{
-                    values.temperatureUnit === 'Celsius'
-                      ? '(°C)'
-                      : '(°F)'
-                  }}
-                </strong>
-              </div>
-
-            </div>
-
-            <div class="card-actions">
-
-              <button
-                class="secondary-btn"
-                type="button"
-                (click)="cancel('preferences')">
-                Cancel
-              </button>
-
-              <button
-                class="primary-btn"
-                type="button"
-                (click)="save('preferences')">
-                ✓ Save Preferences
-              </button>
-
-            </div>
-
-          </section>
-
-          <!-- ===================================
-               POWER MANAGEMENT
-          ==================================== -->
-
-          <section class="settings-card">
-
-            <div class="card-heading">
-
-              <div>
-                <span class="eyebrow">
-                  POWER CONFIGURATION
-                </span>
-
-                <h2>Power Management</h2>
-
-                <p>
-                  Configure automatic standby preferences.
-                </p>
-              </div>
-
-              <div class="card-icon">⏻</div>
-
-            </div>
-
-            <div class="toggle-row">
-
-              <div class="toggle-details">
-                <strong>Automatic Standby</strong>
-
-                <small>
-                  Enable or disable the standby preference.
-                </small>
-              </div>
-
-              <div
-                class="toggle-status"
-                [class.enabled]="values.autoStandby">
-
-                {{ values.autoStandby ? 'ON' : 'OFF' }}
-
-              </div>
-
-              <label class="switch">
+              <div class="stepper">
+                <button
+                  type="button"
+                  aria-label="Decrease screen timeout"
+                  [disabled]="(values.screenTimeout ?? 0) <= 0"
+                  (click)="adjust('screenTimeout', -1)">
+                  −
+                </button>
 
                 <input
-                  type="checkbox"
-                  name="autoStandby"
-                  [(ngModel)]="values.autoStandby"
-                  aria-label="Automatic Standby"
+                  id="screen-timeout"
+                  name="screenTimeout"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="120"
+                  step="1"
+                  aria-describedby="timeout-hint"
+                  [(ngModel)]="values.screenTimeout"
                   (ngModelChange)="clearMessages()">
 
-                <span class="switch-slider"></span>
+                <button
+                  type="button"
+                  aria-label="Increase screen timeout"
+                  [disabled]="(values.screenTimeout ?? 0) >= 120"
+                  (click)="adjust('screenTimeout', 1)">
+                  +
+                </button>
 
-              </label>
+                <span class="unit">min</span>
+              </div>
 
+              <small id="timeout-hint">0 turns the timeout preference off.</small>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button type="button" (click)="cancel('display')">Cancel</button>
+            <button class="save-button" type="button" (click)="save('display')">
+              ✓ Save Display
+            </button>
+          </div>
+        </section>
+
+        <section class="settings-card" aria-labelledby="regional-title">
+          <div class="card-heading">
+            <div>
+              <span class="eyebrow">MACHINE PREFERENCES</span>
+              <h2 id="regional-title">Regional Preferences</h2>
+            </div>
+            <span class="icon-tile" aria-hidden="true">🌡️</span>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="temperature-unit">Temperature Unit</label>
+              <select
+                id="temperature-unit"
+                name="temperatureUnit"
+                [(ngModel)]="values.temperatureUnit"
+                (ngModelChange)="clearMessages()">
+                <option value="Celsius">Celsius (°C)</option>
+                <option value="Fahrenheit">Fahrenheit (°F)</option>
+              </select>
             </div>
 
-            <div
-              class="field standby-field"
-              [class.disabled-field]="!values.autoStandby">
+            <div class="reading unit-preview">
+              <span>Selected temperature unit</span>
+              <strong>
+                {{ values.temperatureUnit }}
+                {{ values.temperatureUnit === 'Celsius' ? '(°C)' : '(°F)' }}
+              </strong>
+            </div>
+          </div>
 
-              <label for="standbyMinutes">
-                Standby After
-              </label>
+          <div class="card-actions">
+            <button type="button" (click)="cancel('preferences')">Cancel</button>
+            <button class="save-button" type="button" (click)="save('preferences')">
+              ✓ Save Preferences
+            </button>
+          </div>
+        </section>
 
-              <div class="number-control standby-control">
+        <section class="settings-card" aria-labelledby="power-title">
+          <div class="card-heading">
+            <div>
+              <span class="eyebrow">POWER CONFIGURATION</span>
+              <h2 id="power-title">Power Management</h2>
+            </div>
+            <span class="icon-tile" aria-hidden="true">⏻</span>
+          </div>
 
+          <div class="field-grid">
+            <div class="standby-row">
+              <label for="standby-switch">Automatic Standby</label>
+              <span class="state" [class.enabled]="values.autoStandby">
+                {{ values.autoStandby ? 'ON' : 'OFF' }}
+              </span>
+
+              <span class="switch">
+                <input
+                  id="standby-switch"
+                  name="autoStandby"
+                  type="checkbox"
+                  role="switch"
+                  [(ngModel)]="values.autoStandby"
+                  (ngModelChange)="onStandbyChange($event)">
+                <span class="switch-track" aria-hidden="true"></span>
+              </span>
+            </div>
+
+            <div class="field">
+              <label for="standby-minutes">Standby After</label>
+              <div class="stepper">
                 <button
-                  class="step-btn"
                   type="button"
-                  aria-label="Decrease standby time"
-                  [disabled]="
-                    !values.autoStandby ||
-                    values.standbyMinutes <= 1
-                  "
+                  aria-label="Decrease standby delay"
+                  [disabled]="!values.autoStandby || (values.standbyMinutes ?? 1) <= 1"
                   (click)="adjust('standbyMinutes', -1)">
                   −
                 </button>
 
                 <input
-                  id="standbyMinutes"
-                  type="number"
+                  id="standby-minutes"
                   name="standbyMinutes"
+                  type="number"
+                  inputmode="numeric"
                   min="1"
                   max="240"
                   step="1"
-                  [(ngModel)]="values.standbyMinutes"
                   [disabled]="!values.autoStandby"
+                  aria-describedby="standby-hint"
+                  [(ngModel)]="values.standbyMinutes"
                   (ngModelChange)="clearMessages()">
 
                 <button
-                  class="step-btn plus"
                   type="button"
-                  aria-label="Increase standby time"
-                  [disabled]="
-                    !values.autoStandby ||
-                    values.standbyMinutes >= 240
-                  "
+                  aria-label="Increase standby delay"
+                  [disabled]="!values.autoStandby || (values.standbyMinutes ?? 0) >= 240"
                   (click)="adjust('standbyMinutes', 1)">
                   +
                 </button>
 
-                <span class="unit">Min</span>
-
+                <span class="unit">min</span>
               </div>
 
-              <small>
-                Standby delay preference. Automatic
-                hardware standby is not active yet.
+              <small id="standby-hint">
+                {{ values.autoStandby
+                  ? 'Choose a delay from 1 to 240 minutes.'
+                  : 'Turn on Automatic Standby to edit the delay.' }}
               </small>
-
             </div>
-
-            <div class="card-actions">
-
-              <button
-                class="secondary-btn"
-                type="button"
-                (click)="cancel('power')">
-                Cancel
-              </button>
-
-              <button
-                class="primary-btn"
-                type="button"
-                (click)="save('power')">
-                ✓ Save Power
-              </button>
-
-            </div>
-
-          </section>
-
-          <!-- ===================================
-               SUMMARY
-          ==================================== -->
-
-          <section class="settings-card summary-card">
-
-            <div class="card-heading">
-
-              <div>
-                <span class="eyebrow">
-                  CONFIGURATION OVERVIEW
-                </span>
-
-                <h2>General Settings Summary</h2>
-
-                <p>
-                  Review your kiosk preferences.
-                </p>
-              </div>
-
-              <div class="card-icon">📋</div>
-
-            </div>
-
-            <div class="summary-grid">
-
-              <div class="summary-item">
-
-                <span>Screen Brightness</span>
-
-                <strong>
-                  {{ values.brightness }}
-                  <small>%</small>
-                </strong>
-
-              </div>
-
-              <div class="summary-item">
-
-                <span>Screen Timeout</span>
-
-                <strong>
-                  {{ values.screenTimeout }}
-                  <small>min</small>
-                </strong>
-
-              </div>
-
-              <div class="summary-item">
-
-                <span>Temperature Unit</span>
-
-                <strong>
-                  {{ values.temperatureUnit }}
-                </strong>
-
-              </div>
-
-              <div class="summary-item">
-
-                <span>Automatic Standby</span>
-
-                <strong
-                  [class.summary-enabled]="values.autoStandby"
-                  [class.summary-disabled]="!values.autoStandby">
-
-                  {{
-                    values.autoStandby
-                      ? 'Enabled'
-                      : 'Disabled'
-                  }}
-
-                </strong>
-
-              </div>
-
-              <div class="summary-item">
-
-                <span>Standby Time</span>
-
-                <strong>
-                  {{
-                    values.autoStandby
-                      ? values.standbyMinutes
-                      : '—'
-                  }}
-
-                  @if (values.autoStandby) {
-                    <small>min</small>
-                  }
-                </strong>
-
-              </div>
-
-            </div>
-
-            <p class="summary-note">
-              The summary updates while editing.
-              Press Save in each section to store its values.
-            </p>
-
-          </section>
-
-          <!-- INFORMATION NOTICE -->
-          <div class="info-notice">
-
-            <span class="info-icon">ⓘ</span>
-
-            <span>
-              General Settings are currently saved in this
-              kiosk browser. Applying brightness and screen
-              timeout to Linux, sharing the selected temperature
-              unit across pages, and activating automatic standby
-              require further integration. Saving these
-              preferences does not change the coffee machine
-              controller.
-            </span>
-
           </div>
 
+          <div class="card-actions">
+            <button type="button" (click)="cancel('power')">Cancel</button>
+            <button class="save-button" type="button" (click)="save('power')">
+              ✓ Save Power
+            </button>
+          </div>
         </section>
 
+        <section class="settings-card" aria-labelledby="summary-title">
+          <div class="card-heading">
+            <div>
+              <span class="eyebrow">CONFIGURATION OVERVIEW</span>
+              <h2 id="summary-title">General Settings Summary</h2>
+              <p>These values update as you edit. Use Save in each section to keep them.</p>
+            </div>
+            <span class="icon-tile" aria-hidden="true">📋</span>
+          </div>
+
+          <div class="summary-grid">
+            <div class="reading">
+              <span>Screen Brightness</span>
+              <strong>{{ values.brightness }}%</strong>
+            </div>
+
+            <div class="reading">
+              <span>Screen Timeout</span>
+              <strong>
+                @if (values.screenTimeout === null) {
+                  —
+                } @else if (values.screenTimeout === 0) {
+                  Off
+                } @else {
+                  {{ values.screenTimeout }} min
+                }
+              </strong>
+            </div>
+
+            <div class="reading">
+              <span>Temperature Unit</span>
+              <strong>{{ values.temperatureUnit }}</strong>
+            </div>
+
+            <div class="reading">
+              <span>Automatic Standby</span>
+              <strong [class.enabled-text]="values.autoStandby">
+                {{ values.autoStandby ? 'Enabled' : 'Disabled' }}
+              </strong>
+            </div>
+
+            <div class="reading">
+              <span>Standby Time</span>
+              <strong>
+                @if (values.autoStandby && values.standbyMinutes !== null) {
+                  {{ values.standbyMinutes }} min
+                } @else {
+                  —
+                }
+              </strong>
+            </div>
+          </div>
+        </section>
+
+        <aside class="info-note">
+          <strong>Saved on this kiosk</strong>
+          <p>
+            This page stores preferences in the kiosk browser. Applying brightness,
+            screen timeout and standby to the device, or using the temperature unit
+            on other screens, requires additional integration.
+          </p>
+        </aside>
       </div>
 
-      <!-- FOOTER -->
       <footer class="menu-footer">
-
-        <button
-          class="footer-button"
-          type="button"
-          (click)="goBack()">
-
-          <span class="footer-icon">←</span>
-          Back
-
-        </button>
-
-        <span class="footer-brand">
-          GEMINI <span>•</span> COFFEE SYSTEM
-        </span>
-
-        <button
-          class="footer-button home-button"
-          type="button"
-          (click)="home()">
-
-          <span class="footer-icon">⌂</span>
-          Home
-
-        </button>
-
+        <button type="button" (click)="goBack()">← Back</button>
+        <span>GEMINI • COFFEE SYSTEM</span>
+        <button type="button" (click)="home()">⌂ Home</button>
       </footer>
-
     </main>
   `,
 
   styles: [`
-
-    /* ============================================
-       GENERAL SETTINGS
-       MADRAS COFFEE GLASS THEME
-       1024 x 600 KIOSK
-    ============================================ */
-
     :host {
-      display: block;
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100dvh;
-      min-width: 0;
-      min-height: 0;
+      display: block;
       overflow: hidden;
+      color-scheme: light;
     }
 
-    .general-page,
-    .general-page *,
-    .general-page *::before,
-    .general-page *::after {
+    *, *::before, *::after {
       box-sizing: border-box;
     }
 
     .general-page {
-      --coffee-dark: #29170f;
-      --coffee-deep: #1b100b;
-      --coffee-medium: #543322;
-      --coffee-light: #805638;
-      --coffee-orange: #d58b4d;
-      --coffee-gold: #e4a66c;
-
-      --cream: #fff8ef;
-      --cream-muted: #d8bda5;
-      --muted: #bca58f;
-      --green: #55d68b;
-      --red: #ff5b50;
-
-      position: relative;
-      isolation: isolate;
-      width: 100%;
-      height: 100%;
-      padding: 9px 12px 8px;
+      --ink: #20242a;
+      --muted: #46515c;
+      --edge: #828c96;
+      --line: #c8cfd5;
+      --soft: #f5f7f8;
+      --green: #175e39;
+      --raised: 0 2px 0 #68727d, 0 4px 7px rgba(28, 38, 48, .24);
 
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 9px;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      padding: 9px 12px 8px;
       overflow: hidden;
-
-      color: var(--cream);
-      background: #21150f;
-      font-family: "Segoe UI", Arial, sans-serif;
+      background: #fff;
+      color: var(--ink);
+      font: 14px/1.4 "Segoe UI", Arial, sans-serif;
     }
 
-    .general-page::before {
-      content: "";
-      position: absolute;
-      inset: -15px;
-      z-index: 0;
-
-      background-image:
-        url('/assets/Coffe_Machine-BG.png');
-
-      background-position: center center;
-      background-size: cover;
-      background-repeat: no-repeat;
-
-      filter: blur(2px);
-      transform: scale(1.025);
-      pointer-events: none;
+    .gemini-header, .settings-card, .reading, .notice, .info-note,
+    .brightness-panel, .standby-row, button, select, input[type=number] {
+      border: 2px solid var(--edge);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink);
+      box-shadow: var(--raised);
     }
 
-    .general-page::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 0;
+    h1, h2, p { margin: 0; }
 
-      background: linear-gradient(
-        120deg,
-        rgba(25,14,9,.45),
-        rgba(36,19,11,.34) 48%,
-        rgba(25,14,9,.53)
-      );
-
-      pointer-events: none;
+    h1, h2 {
+      font-weight: 800;
+      line-height: 1.18;
     }
 
-    .general-page > * {
-      position: relative;
-      z-index: 1;
+    p, small, .unit, .reading > span { color: var(--muted); }
+    p { margin-top: 4px; }
+    small, .unit { font-size: 13px; }
+
+    button, select, input {
+      font: inherit;
+    }
+
+    button, select, input[type=number] {
+      min-height: 60px;
     }
 
     button {
-      font-family: inherit;
+      min-width: 60px;
+      padding: 8px 16px;
+      font-weight: 750;
       cursor: pointer;
       touch-action: manipulation;
     }
 
-    button:disabled {
-      opacity: .45;
+    button:disabled, input:disabled {
+      color: #59636d;
+      border-color: #adb5bd;
+      background: var(--soft);
+      box-shadow: none;
       cursor: not-allowed;
     }
 
-    button:active:not(:disabled) {
-      transform: scale(.97);
+    @media (hover: hover) {
+      button:hover:not(:disabled) {
+        border-color: #616d78;
+        background: var(--soft);
+      }
     }
 
-    button:focus-visible,
-    input:focus-visible,
-    select:focus-visible {
-      outline: 2px solid #ffd09f;
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #68727d;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible,
+    .switch input:focus-visible + .switch-track {
+      outline: 3px solid #2565a0;
       outline-offset: 2px;
     }
 
-    /* ============================================
-       HEADER
-    ============================================ */
-
     .gemini-header {
-      width: 100%;
-      height: 56px;
-      min-height: 56px;
-      flex-shrink: 0;
-
+      flex: none;
       display: grid;
-      grid-template-columns:
-        minmax(0,1fr)
-        auto
-        minmax(0,1fr);
-
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
-      gap: 7px;
-      padding: 5px 9px;
-
-      border: 1px solid rgba(228,166,108,.53);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        110deg,
-        rgba(96,57,35,.56),
-        rgba(37,22,14,.47)
-      );
-
-      backdrop-filter: blur(12px) saturate(140%);
-      -webkit-backdrop-filter: blur(12px) saturate(140%);
-
-      box-shadow:
-        0 4px 18px rgba(0,0,0,.25),
-        inset 0 1px 0 rgba(255,255,255,.13);
+      gap: 10px;
+      min-height: 62px;
+      padding: 6px 12px;
     }
 
-    .gemini-brand {
-      grid-column: 1;
-      justify-self: start;
+    .brand, .heading-left {
       display: flex;
       align-items: center;
       gap: 10px;
       min-width: 0;
     }
 
-    .gemini-brand-icon {
-      width: 38px;
-      height: 38px;
-      flex-shrink: 0;
+    .icon-tile {
+      flex: none;
       display: grid;
       place-items: center;
-      border-radius: 10px;
-
-      background:
-        linear-gradient(145deg,#e4a66c,#a96534);
-
-      font-size: 21px;
-
-      box-shadow:
-        inset 0 1px 2px rgba(255,255,255,.3),
-        0 3px 7px rgba(0,0,0,.3);
-    }
-
-    .gemini-brand-details {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .gemini-brand-details h1 {
-      margin: 0;
-      color: #fff8ef;
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: 1.6px;
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--soft);
+      font-size: 22px;
       line-height: 1;
     }
 
-    .gemini-brand-details span {
-      color: #d8bda5;
-      font-size: 7px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      white-space: nowrap;
+    .brand-icon { background: #f6efe9; }
+
+    .brand-details, .header-clock {
+      display: grid;
+      gap: 2px;
     }
 
-    .gemini-header-center {
-      grid-column: 2;
-      justify-self: center;
+    .brand-details h1 {
+      color: #38251c;
+      -webkit-text-fill-color: currentColor;
+      font-size: 21px;
+      letter-spacing: 1.5px;
+    }
 
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
+    .brand-details span, .eyebrow, .menu-footer > span {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .7px;
+    }
 
+    .header-clock {
       text-align: center;
       white-space: nowrap;
-    }
-
-    .gemini-clock {
-      color: #fff8ef;
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: .5px;
-      line-height: 1.1;
       font-variant-numeric: tabular-nums;
     }
 
-    .gemini-date {
-      color: #bca58f;
-      font-size: 8px;
-      font-weight: 600;
-    }
-
-    .gemini-header-right {
-      grid-column: 3;
-      min-width: 0;
-    }
-
-    /* ============================================
-       CONTENT
-    ============================================ */
+    .header-clock strong { font-size: 19px; }
+    .header-clock span { color: var(--muted); font-size: 12px; }
 
     .general-content {
-      flex: 1;
+      flex: 1 1 0;
       min-width: 0;
       min-height: 0;
-
-      padding: 2px 3px 12px;
-
-      overflow-x: hidden;
+      padding: 4px 7px 14px;
       overflow-y: auto;
-
       scrollbar-width: thin;
-      scrollbar-color: #805638 #21140e;
+      scrollbar-color: #8b969f transparent;
     }
 
-    .general-content::-webkit-scrollbar {
-      width: 7px;
-    }
-
-    .general-content::-webkit-scrollbar-thumb {
-      background: #805638;
-      border-radius: 10px;
-    }
-
-    .page-heading {
+    .page-heading, .card-heading, .label-row, .menu-footer,
+    .range-labels, .standby-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin: 4px 0 15px;
     }
 
-    .heading-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .heading-icon {
-      width: 45px;
-      height: 45px;
-      flex-shrink: 0;
-      display: grid;
-      place-items: center;
-
-      border: 1px solid rgba(228,166,108,.53);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      backdrop-filter: blur(8px);
-      font-size: 22px;
-    }
+    .page-heading, .card-heading { margin-bottom: 14px; }
+    .page-heading h2 { font-size: 23px; }
+    .card-heading h2 { font-size: 19px; }
 
     .eyebrow {
       display: block;
-      margin-bottom: 5px;
-      color: #e4a66c;
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 1.4px;
+      margin-bottom: 3px;
     }
 
-    .page-heading h2 {
-      margin: 0 0 4px;
-      color: #fff8ef;
-      font-size: 21px;
-      font-weight: 800;
-    }
-
-    .page-heading p {
-      margin: 0;
-      color: #dfc3a9;
-      font-size: 11px;
-    }
-
-    .refresh-btn {
-      min-height: 44px;
-      padding: 0 14px;
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-
-      border: 1px solid rgba(228,166,108,.75);
-      border-radius: 10px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      color: #fff8ef;
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .refresh-icon {
-      font-size: 21px;
-    }
-
-    /* ============================================
-       STATUS MESSAGES
-    ============================================ */
-
-    .status-message {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-
-      margin-bottom: 12px;
-      padding: 11px 14px;
-
-      border-radius: 10px;
-
-      font-size: 11px;
-      font-weight: 600;
-      backdrop-filter: blur(8px);
-    }
-
-    .status-message.success {
-      color: #a5e3b0;
-      background: rgba(35,70,43,.65);
-      border: 1px solid rgba(108,192,112,.4);
-    }
-
-    .status-message.error {
-      color: #ffaaa0;
-      background: rgba(80,32,27,.65);
-      border: 1px solid rgba(229,96,79,.4);
-    }
-
-    .message-text {
-      flex: 1;
-    }
-
-    .status-message button {
-      margin-left: auto;
-      border: 0;
-      background: transparent;
-      color: inherit;
-      font-size: 21px;
-    }
-
-    /* ============================================
-       SETTINGS CARDS
-    ============================================ */
-
-    .settings-content {
-      display: flex;
-      flex-direction: column;
-      gap: 13px;
-      width: 100%;
-    }
-
-    .settings-card {
+    .settings-card, .notice, .info-note {
       min-width: 0;
-      padding: 17px;
-
-      border: 1px solid rgba(228,166,108,.43);
-      border-radius: 14px;
-
-      background: linear-gradient(
-        145deg,
-        rgba(101,60,38,.62),
-        rgba(38,22,15,.54)
-      );
-
-      backdrop-filter: blur(10px) saturate(135%);
-      -webkit-backdrop-filter:
-        blur(10px) saturate(135%);
-
-      box-shadow:
-        0 5px 16px rgba(0,0,0,.27),
-        inset 0 1px 0 rgba(255,255,255,.09);
+      margin-bottom: 14px;
+      padding: 14px;
     }
 
-    .card-heading {
+    .notice {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 15px;
+      gap: 10px;
     }
 
-    .card-heading h2 {
-      margin: 0 0 5px;
-      color: #fff8ef;
-      font-size: 17px;
-      font-weight: 800;
-    }
+    .notice-text { flex: 1; }
+    .notice.success { border-color: #679478; color: var(--green); }
+    .notice.error { border-color: #b56b6e; color: #982e32; }
+    .dismiss { padding: 4px; font-size: 22px; }
 
-    .card-heading p {
-      margin: 0;
-      color: #e3c8ad;
-      font-size: 10px;
-    }
-
-    .card-icon {
-      width: 45px;
-      height: 45px;
-      flex-shrink: 0;
+    .field-grid, .summary-grid {
       display: grid;
-      place-items: center;
-
-      border: 1px solid rgba(228,166,108,.32);
-      border-radius: 12px;
-
-      background: rgba(255,255,255,.1);
-      font-size: 22px;
-    }
-
-    /* ============================================
-       FIELDS
-    ============================================ */
-
-    .field-grid {
-      display: grid;
-      grid-template-columns:
-        repeat(2,minmax(0,1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
       gap: 14px;
     }
 
-    .single-field {
-      grid-template-columns: minmax(0,1fr);
-      max-width: 480px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
+    .field, .reading {
+      display: grid;
       gap: 8px;
       min-width: 0;
-      color: #fff8ef;
-      font-size: 11px;
-      font-weight: 700;
     }
 
-    .field label {
-      color: #fff8ef;
-    }
+    label { font-weight: 750; }
 
-    .field small {
-      color: #e0c8b0;
-      font-size: 10px;
-      font-weight: 400;
-    }
+    .brightness-panel { padding: 0 14px 8px; }
 
-    /* ============================================
-       BRIGHTNESS SLIDER
-    ============================================ */
-
-    .label-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brightness-value {
-      color: #e4a66c;
-      font-size: 16px;
-      font-weight: 900;
-    }
-
-    .brightness-panel {
-      padding: 12px 14px;
-
-      border: 1px solid rgba(228,166,108,.38);
-      border-radius: 11px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(121,73,45,.48),
-        rgba(43,27,18,.45)
-      );
-
-      backdrop-filter: blur(8px);
-    }
-
-    .brightness-symbols {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: #e4a66c;
-    }
-
-    .brightness-symbols span:first-child {
-      font-size: 15px;
-      opacity: .6;
-    }
-
-    .brightness-symbols span:last-child {
-      font-size: 25px;
-    }
-
-    .range-control {
+    input[type=range] {
+      display: block;
       width: 100%;
-      height: 25px;
-      margin: 8px 0 5px;
-      accent-color: #e4a66c;
+      height: 60px;
+      margin: 0;
+      accent-color: #2565a0;
       cursor: pointer;
     }
 
-    .range-labels {
-      display: flex;
-      justify-content: space-between;
-      color: #e3c8ad;
-      font-size: 10px;
-      font-weight: 500;
-    }
+    .range-labels { color: var(--muted); font-size: 12px; }
+    .label-row strong { font-variant-numeric: tabular-nums; }
 
-    /* ============================================
-       NUMBER STEPPERS
-    ============================================ */
-
-    .number-control {
-      width: 100%;
-      min-width: 0;
-
+    .stepper {
       display: grid;
-      grid-template-columns:
-        48px minmax(0,1fr) 48px 35px;
-
-      align-items: stretch;
+      grid-template-columns: 60px minmax(0, 1fr) 60px auto;
+      align-items: center;
       gap: 7px;
     }
 
-    .step-btn {
-      min-width: 0;
-      min-height: 48px;
-
-      border: 1px solid rgba(228,166,108,.55);
-      border-radius: 10px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.74),
-        rgba(69,39,24,.72)
-      );
-
-      color: #fff8ef;
-      font-size: 26px;
-      font-weight: 700;
+    .stepper button {
+      width: 60px;
+      padding: 4px;
+      font-size: 25px;
     }
 
-    .step-btn.plus {
-      border-color: #d58b4d;
-
-      background: linear-gradient(
-        135deg,#e4a66c,#c47a3d
-      );
-
-      color: #29170f;
-    }
-
-    .number-control input {
+    .stepper input {
       width: 100%;
       min-width: 0;
-      min-height: 48px;
       padding: 6px;
-
-      border: 1px solid rgba(228,166,108,.4);
-      border-radius: 10px;
-
-      background: rgba(40,24,16,.7);
-      color: #fff8ef;
-
-      font-family: inherit;
-      font-size: 16px;
-      font-weight: 800;
       text-align: center;
-
-      color-scheme: dark;
+      font-size: 18px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
       appearance: textfield;
-      -moz-appearance: textfield;
     }
 
-    .number-control input::-webkit-inner-spin-button,
-    .number-control input::-webkit-outer-spin-button {
-      -webkit-appearance: none;
+    .stepper input::-webkit-inner-spin-button,
+    .stepper input::-webkit-outer-spin-button {
+      appearance: none;
       margin: 0;
     }
 
-    .unit {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      color: #e4a66c;
-      font-size: 10px;
-      font-weight: 800;
-    }
-
-    /* ============================================
-       TEMPERATURE SELECT
-    ============================================ */
-
-    .field select {
+    select {
       width: 100%;
-      min-height: 48px;
-      padding: 7px 12px;
-
-      border: 1px solid rgba(228,166,108,.4);
-      border-radius: 10px;
-
-      background: rgba(40,24,16,.82);
-      color: #fff8ef;
-
-      font-family: inherit;
-      font-size: 15px;
+      padding: 8px 12px;
       font-weight: 700;
-      color-scheme: dark;
     }
 
-    .field select option {
-      background: #38291f;
-      color: #fff8ef;
-    }
+    .unit-preview { align-self: end; }
+    .standby-row { padding: 7px 12px; }
+    .standby-row label { flex: 1; }
 
-    /* ============================================
-       PREFERENCE PREVIEW
-    ============================================ */
-
-    .preference-preview {
-      max-width: 480px;
-      margin-top: 15px;
-      padding: 12px;
-
-      display: flex;
-      align-items: center;
-      gap: 12px;
-
-      border: 1px solid rgba(228,166,108,.38);
-      border-radius: 11px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(121,73,45,.48),
-        rgba(43,27,18,.45)
-      );
-    }
-
-    .preview-icon {
-      width: 38px;
-      height: 38px;
-      display: grid;
-      place-items: center;
-      border-radius: 9px;
-      background: rgba(255,255,255,.1);
-      color: #e4a66c;
-      font-size: 23px;
-    }
-
-    .preference-preview span {
-      display: block;
-      margin-bottom: 5px;
-      color: #e3c8ad;
-      font-size: 9px;
+    .state {
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 12px;
       font-weight: 800;
     }
 
-    .preference-preview strong {
-      color: #fff8ef;
-      font-size: 15px;
-      font-weight: 800;
-    }
-
-    /* ============================================
-       STANDBY TOGGLE
-    ============================================ */
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-
-      padding: 14px;
-      margin-bottom: 18px;
-
-      border: 1px solid rgba(228,166,108,.38);
-      border-radius: 11px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(121,73,45,.48),
-        rgba(43,27,18,.45)
-      );
-    }
-
-    .toggle-details {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      flex: 1;
-      min-width: 0;
-    }
-
-    .toggle-details strong {
-      color: #fff8ef;
-      font-size: 13px;
-      font-weight: 800;
-    }
-
-    .toggle-details small {
-      color: #e3c8ad;
-      font-size: 10px;
-    }
-
-    .toggle-status {
-      padding: 5px 9px;
-      border-radius: 7px;
-
-      background: rgba(255,91,80,.12);
-      border: 1px solid rgba(255,91,80,.3);
-
-      color: #ff938c;
-      font-size: 10px;
-      font-weight: 900;
-    }
-
-    .toggle-status.enabled {
-      background: rgba(85,214,139,.12);
-      border-color: rgba(85,214,139,.3);
-      color: #80e7a8;
+    .state.enabled {
+      color: var(--green);
+      border-color: #b4d4bd;
+      background: #eef8f1;
     }
 
     .switch {
       position: relative;
-      display: inline-block;
-      width: 58px;
-      height: 32px;
-      flex-shrink: 0;
+      display: block;
+      flex: 0 0 60px;
+      height: 60px;
     }
 
     .switch input {
       position: absolute;
-      opacity: 0;
+      inset: 0;
       width: 100%;
       height: 100%;
       margin: 0;
+      opacity: 0;
       cursor: pointer;
     }
 
-    .switch-slider {
+    .switch-track {
       position: absolute;
-      inset: 0;
+      inset: 15px 3px;
       border-radius: 20px;
-
-      background: #65564b;
-      transition: .25s;
+      background: #68727c;
       pointer-events: none;
     }
 
-    .switch-slider::before {
+    .switch-track::before {
       content: "";
       position: absolute;
-      width: 24px;
-      height: 24px;
-      left: 4px;
       top: 4px;
-
+      left: 4px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
-      background: #f5ece3;
-      transition: .25s;
+      background: white;
     }
 
-    .switch input:checked + .switch-slider {
-      background: #d58b4d;
-    }
-
-    .switch input:checked + .switch-slider::before {
-      transform: translateX(26px);
-      background: #29170f;
-    }
-
-    .standby-field {
-      max-width: 480px;
-    }
-
-    .disabled-field {
-      opacity: .45;
-    }
-
-    /* ============================================
-       ACTION BUTTONS
-    ============================================ */
+    .switch input:checked + .switch-track { background: var(--green); }
+    .switch input:checked + .switch-track::before { transform: translateX(24px); }
 
     .card-actions {
       display: flex;
-      align-items: center;
       justify-content: flex-end;
       flex-wrap: wrap;
       gap: 10px;
-
       margin-top: 16px;
       padding-top: 14px;
-
-      border-top:
-        1px solid rgba(228,166,108,.25);
+      border-top: 1px solid var(--line);
     }
 
-    .secondary-btn,
-    .primary-btn {
-      min-height: 46px;
-      padding: 0 18px;
-
-      border-radius: 10px;
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .secondary-btn {
-      border: 1px solid rgba(228,166,108,.6);
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      color: #fff8ef;
-    }
-
-    .primary-btn {
-      border: 1px solid #d58b4d;
-
-      background: linear-gradient(
-        135deg,#e4a66c,#c47a3d
-      );
-
-      color: #29170f;
-    }
-
-    /* ============================================
-       SUMMARY
-    ============================================ */
+    .save-button { color: var(--green); border-color: #52715f; }
 
     .summary-grid {
-      display: grid;
-      grid-template-columns:
-        repeat(3,minmax(0,1fr));
-      gap: 11px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
     }
 
-    .summary-item {
-      min-width: 0;
+    .reading {
+      align-content: center;
       min-height: 68px;
-      padding: 12px;
-
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 7px;
-
-      border: 1px solid rgba(228,166,108,.38);
-      border-radius: 10px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(121,73,45,.5),
-        rgba(43,27,18,.49)
-      );
+      padding: 10px 12px;
+      gap: 4px;
     }
 
-    .summary-item span {
-      color: #e3c8ad;
-      font-size: 10px;
-    }
-
-    .summary-item strong {
-      color: #fff8ef;
-      font-size: 15px;
-      font-weight: 800;
-    }
-
-    .summary-item strong small {
-      color: #e4a66c;
-      font-size: 10px;
-      font-weight: 600;
-    }
-
-    .summary-enabled {
-      color: #80e7a8 !important;
-    }
-
-    .summary-disabled {
-      color: #ff938c !important;
-    }
-
-    .summary-note {
-      margin: 12px 0 0;
-      color: #e0c8b0;
-      font-size: 10px;
-    }
-
-    /* ============================================
-       INFORMATION NOTICE
-    ============================================ */
-
-    .info-notice {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 13px;
-
-      color: #ffcf8c;
-      background: rgba(74,46,27,.66);
-
-      border: 1px solid rgba(228,166,108,.4);
-      border-radius: 11px;
-
-      font-size: 11px;
-      line-height: 1.5;
-    }
-
-    .info-icon {
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    /* ============================================
-       FOOTER
-    ============================================ */
+    .reading strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+    .enabled-text { color: var(--green); }
 
     .menu-footer {
-      min-height: 54px;
-      flex-shrink: 0;
-
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-
-      padding-top: 9px;
-      border-top: 1px solid rgba(228,166,108,.3);
+      flex: none;
+      padding-top: 5px;
+      border-top: 1px solid var(--line);
     }
 
-    .footer-button {
-      min-width: 135px;
-      min-height: 48px;
-      padding: 0 17px;
+    .menu-footer button { min-width: 115px; }
 
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 9px;
-
-      border: 1px solid rgba(228,166,108,.58);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      color: #fff8ef;
-      font-size: 13px;
-      font-weight: 800;
+    @media (max-width: 720px) {
+      .field-grid { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
-    .footer-icon {
-      font-size: 21px;
-    }
-
-    .footer-brand {
-      color: #e0b894;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 1.4px;
-    }
-
-    .footer-brand span {
-      color: #d58b4d;
-    }
-
-    /* ============================================
-       RESPONSIVE
-    ============================================ */
-
-    @media (max-width: 900px) {
-      .summary-grid {
-        grid-template-columns:
-          repeat(2,minmax(0,1fr));
-      }
-    }
-
-    @media (max-width: 650px) {
-      .general-page {
-        padding: 8px;
-        gap: 9px;
-      }
-
-      .gemini-header {
-        gap: 4px;
-        padding: 5px;
-      }
-
-      .gemini-brand {
-        gap: 5px;
-      }
-
-      .gemini-brand-icon {
-        width: 32px;
-        height: 32px;
-      }
-
-      .gemini-brand-details h1 {
-        font-size: 13px;
-      }
-
-      .gemini-brand-details span {
-        font-size: 5px;
-      }
-
-      .gemini-clock {
-        font-size: 12px;
-      }
-
-      .gemini-date {
-        font-size: 7px;
-      }
-
-      .field-grid,
-      .summary-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .page-heading h2 {
-        font-size: 17px;
-      }
-
-      .settings-card {
-        padding: 12px;
-      }
-
-      .footer-button {
-        min-width: 100px;
-        min-height: 43px;
-      }
-
-      .footer-brand {
-        font-size: 8px;
-      }
-    }
-
-    @media (max-width: 420px) {
-      .number-control {
-        grid-template-columns:
-          43px minmax(0,1fr) 43px 27px;
-        gap: 4px;
-      }
-
-      .card-actions button {
-        flex: 1;
-      }
-
-      .footer-brand {
-        display: none;
-      }
-    }
-
-    @media (max-height: 650px) {
-      .general-page {
-        gap: 9px;
-      }
-
-      .settings-card {
-        padding: 13px;
-      }
-
-      .menu-footer {
-        min-height: 48px;
-      }
-
-      .footer-button {
-        min-height: 40px;
-      }
+    @media (max-width: 540px) {
+      .general-page { padding: 6px; }
+      .gemini-header { grid-template-columns: minmax(0, 1fr) auto; }
+      .page-heading { flex-wrap: wrap; }
+      .heading-left > .icon-tile, .menu-footer > span { display: none; }
+      .summary-grid { grid-template-columns: 1fr; }
+      .menu-footer button { min-width: 95px; }
     }
   `]
 })
 export class GeneralSettings implements OnInit {
-
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -1838,388 +783,178 @@ export class GeneralSettings implements OnInit {
     })
   );
 
-  values: GeneralValues = {
-    ...DEFAULT_SETTINGS
-  };
-
-  private savedValues: GeneralValues = {
-    ...DEFAULT_SETTINGS
-  };
+  values: GeneralDraft = { ...DEFAULT_SETTINGS };
+  private savedValues: GeneralValues = { ...DEFAULT_SETTINGS };
 
   message = '';
   error = '';
 
   constructor() {
-    const clock = setInterval(() => {
-      this.currentTime.set(new Date());
-    }, 1000);
-
-    this.destroyRef.onDestroy(() => {
-      clearInterval(clock);
-    });
+    const clock = setInterval(() => this.currentTime.set(new Date()), 1000);
+    this.destroyRef.onDestroy(() => clearInterval(clock));
   }
 
   ngOnInit(): void {
-    this.loadSavedSettings();
+    this.loadSavedSettings(false);
   }
 
-  /* ============================================
-     STORAGE HELPERS
-  ============================================ */
-
-  private readStorage(): GeneralValues {
-    const raw = localStorage.getItem(STORAGE_KEY);
-
-    if (!raw) {
-      return { ...DEFAULT_SETTINGS };
-    }
-
-    const parsed: unknown = JSON.parse(raw);
-
-    if (
-      typeof parsed !== 'object' ||
-      parsed === null ||
-      Array.isArray(parsed)
-    ) {
-      throw new Error('Invalid stored settings format.');
-    }
-
-    const data = parsed as Partial<GeneralValues>;
-
-    const result: GeneralValues = {
-      ...DEFAULT_SETTINGS,
-      ...data
-    };
-
-    if (!this.validateValues(result)) {
-      throw new Error(
-        'Stored General Settings contain invalid values.'
-      );
-    }
-
-    return result;
+  refresh(): void {
+    this.loadSavedSettings(true);
   }
-
-  private writeStorage(
-    settings: GeneralValues
-  ): void {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(settings)
-    );
-  }
-
-  private loadSavedSettings(): void {
-    try {
-      const saved = this.readStorage();
-
-      this.savedValues = { ...saved };
-      this.values = { ...saved };
-
-      this.clearMessages();
-
-    } catch {
-      this.savedValues = { ...DEFAULT_SETTINGS };
-      this.values = { ...DEFAULT_SETTINGS };
-
-      this.showError(
-        'Unable to read saved browser preferences. Default values are displayed.'
-      );
-    }
-  }
-
-  /* ============================================
-     VALIDATION
-  ============================================ */
-
-  private validInteger(
-    value: unknown,
-    min: number,
-    max: number
-  ): value is number {
-    return (
-      typeof value === 'number' &&
-      Number.isInteger(value) &&
-      value >= min &&
-      value <= max
-    );
-  }
-
-  private validateValues(
-    values: GeneralValues
-  ): boolean {
-    return (
-      this.validInteger(values.brightness, 10, 100) &&
-      values.brightness % 5 === 0 &&
-      this.validInteger(values.screenTimeout, 0, 120) &&
-      (
-        values.temperatureUnit === 'Celsius' ||
-        values.temperatureUnit === 'Fahrenheit'
-      ) &&
-      typeof values.autoStandby === 'boolean' &&
-      this.validInteger(values.standbyMinutes, 1, 240)
-    );
-  }
-
-  private validate(
-    section: SettingsSection
-  ): boolean {
-    if (section === 'display') {
-      if (
-        !this.validInteger(
-          this.values.brightness, 10, 100
-        ) ||
-        this.values.brightness % 5 !== 0
-      ) {
-        this.showError(
-          'Brightness must be between 10 and 100% in steps of 5.'
-        );
-        return false;
-      }
-
-      if (
-        !this.validInteger(
-          this.values.screenTimeout, 0, 120
-        )
-      ) {
-        this.showError(
-          'Screen timeout must be a whole number between 0 and 120 minutes.'
-        );
-        return false;
-      }
-    }
-
-    if (section === 'preferences') {
-      if (
-        this.values.temperatureUnit !== 'Celsius' &&
-        this.values.temperatureUnit !== 'Fahrenheit'
-      ) {
-        this.showError(
-          'Select a valid temperature unit.'
-        );
-        return false;
-      }
-    }
-
-    if (section === 'power') {
-      if (typeof this.values.autoStandby !== 'boolean') {
-        this.showError(
-          'Select a valid automatic standby mode.'
-        );
-        return false;
-      }
-
-      if (
-        !this.validInteger(
-          this.values.standbyMinutes, 1, 240
-        )
-      ) {
-        this.showError(
-          'Standby time must be a whole number between 1 and 240 minutes.'
-        );
-        return false;
-      }
-    }
-
-    return true;
-  }
-
-  /* ============================================
-     MESSAGES
-  ============================================ */
 
   clearMessages(): void {
     this.message = '';
     this.error = '';
   }
 
-  private showSuccess(text: string): void {
-    this.error = '';
-    this.message = text;
-  }
+  private readStorage(): GeneralValues {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return { ...DEFAULT_SETTINGS };
 
-  private showError(text: string): void {
-    this.message = '';
-    this.error = text;
-  }
+    const parsed: unknown = JSON.parse(raw);
 
-  /* ============================================
-     STEPPER
-  ============================================ */
-
-  adjust(
-    field: NumericField,
-    direction: number
-  ): void {
-    if (
-      field === 'standbyMinutes' &&
-      !this.values.autoStandby
-    ) {
-      return;
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Invalid settings format.');
     }
 
-    const limits: Record<
-      NumericField,
-      { min: number; max: number; step: number }
-    > = {
-      brightness: {
-        min: 10,
-        max: 100,
-        step: 5
-      },
-      screenTimeout: {
-        min: 0,
-        max: 120,
-        step: 1
-      },
-      standbyMinutes: {
-        min: 1,
-        max: 240,
-        step: 1
+    // Older records can omit fields added in later versions.
+    const data = { ...DEFAULT_SETTINGS, ...parsed };
+
+    if (
+      !validBrightness(data.brightness) ||
+      !wholeNumberInRange(data.screenTimeout, 0, 120) ||
+      !validUnit(data.temperatureUnit) ||
+      typeof data.autoStandby !== 'boolean' ||
+      !wholeNumberInRange(data.standbyMinutes, 1, 240)
+    ) {
+      throw new Error('Invalid saved preference.');
+    }
+
+    return data;
+  }
+
+  private loadSavedSettings(isRefresh: boolean): void {
+    this.clearMessages();
+
+    try {
+      const stored = this.readStorage();
+      this.savedValues = stored;
+      this.values = { ...stored };
+
+      if (isRefresh) {
+        this.message = 'Preferences reloaded from this kiosk browser.';
       }
-    };
+    } catch {
+      // Initial state already contains defaults. A failed refresh preserves edits.
+      this.error = isRefresh
+        ? 'Could not refresh browser preferences. Your current edits are still displayed.'
+        : 'Could not read browser preferences. Default values are displayed.';
+    }
+  }
 
-    const limit = limits[field];
-    const current = Number(this.values[field]);
+  adjust(field: MinutesField, direction: -1 | 1): void {
+    if (field === 'standbyMinutes' && !this.values.autoStandby) return;
 
-    const safeCurrent = Number.isFinite(current)
-      ? current
-      : limit.min;
+    const min = field === 'screenTimeout' ? 0 : 1;
+    const max = field === 'screenTimeout' ? 120 : 240;
+    const current = this.values[field];
+    const next = current === null ? min : Math.round(current) + direction;
 
-    const next =
-      safeCurrent + direction * limit.step;
-
-    const bounded = Math.min(
-      limit.max,
-      Math.max(limit.min, next)
-    );
-
-    this.values = {
-      ...this.values,
-      [field]: bounded
-    };
-
+    this.values[field] = Math.min(max, Math.max(min, next));
     this.clearMessages();
   }
 
-  /* ============================================
-     SAVE ONE SECTION
-
-     Persists browser preferences, not hardware.
-  ============================================ */
+  onStandbyChange(enabled: boolean): void {
+    // A cleared delay should not prevent saving the switch in its off position.
+    if (!enabled && !wholeNumberInRange(this.values.standbyMinutes, 1, 240)) {
+      this.values.standbyMinutes = this.savedValues.standbyMinutes;
+    }
+    this.clearMessages();
+  }
 
   save(section: SettingsSection): void {
     this.clearMessages();
 
-    if (!this.validate(section)) {
-      return;
-    }
+    const updated = { ...this.savedValues };
+    let confirmation: string;
 
-    const updated: GeneralValues = {
-      ...this.savedValues
-    };
+    switch (section) {
+      case 'display': {
+        const { brightness, screenTimeout } = this.values;
 
-    if (section === 'display') {
-      updated.brightness = this.values.brightness;
-      updated.screenTimeout = this.values.screenTimeout;
-    }
+        if (!validBrightness(brightness)) {
+          this.error = 'Choose a brightness from 10% to 100% in steps of 5%.';
+          return;
+        }
 
-    if (section === 'preferences') {
-      updated.temperatureUnit =
-        this.values.temperatureUnit;
-    }
+        if (!wholeNumberInRange(screenTimeout, 0, 120)) {
+          this.error = 'Screen timeout must be a whole number from 0 to 120 minutes.';
+          return;
+        }
 
-    if (section === 'power') {
-      updated.autoStandby = this.values.autoStandby;
-      updated.standbyMinutes = this.values.standbyMinutes;
+        updated.brightness = brightness;
+        updated.screenTimeout = screenTimeout;
+        confirmation = 'Display preferences saved on this kiosk.';
+        break;
+      }
+
+      case 'preferences': {
+        const unit = this.values.temperatureUnit;
+        if (!validUnit(unit)) {
+          this.error = 'Choose Celsius or Fahrenheit.';
+          return;
+        }
+
+        updated.temperatureUnit = unit;
+        confirmation = 'Temperature-unit preference saved on this kiosk.';
+        break;
+      }
+
+      case 'power': {
+        const { autoStandby, standbyMinutes } = this.values;
+
+        if (!wholeNumberInRange(standbyMinutes, 1, 240)) {
+          this.error = 'Standby delay must be a whole number from 1 to 240 minutes.';
+          return;
+        }
+
+        updated.autoStandby = autoStandby;
+        updated.standbyMinutes = standbyMinutes;
+        confirmation = 'Power preferences saved on this kiosk.';
+        break;
+      }
     }
 
     try {
-      this.writeStorage(updated);
-      this.savedValues = { ...updated };
-
-      if (section === 'display') {
-        this.showSuccess(
-          'Display preferences saved in this kiosk browser.'
-        );
-      }
-
-      if (section === 'preferences') {
-        this.showSuccess(
-          'Temperature-unit preference saved in this kiosk browser.'
-        );
-      }
-
-      if (section === 'power') {
-        this.showSuccess(
-          'Power preferences saved in this kiosk browser.'
-        );
-      }
-
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      this.savedValues = updated;
+      this.message = confirmation;
     } catch {
-      this.showError(
-        'Unable to save preferences in browser storage.'
-      );
+      this.error = 'Could not save to browser storage. Your edits are still displayed.';
     }
   }
-
-  /* ============================================
-     CANCEL ONE SECTION
-  ============================================ */
 
   cancel(section: SettingsSection): void {
-    if (section === 'display') {
-      this.values = {
-        ...this.values,
-        brightness: this.savedValues.brightness,
-        screenTimeout: this.savedValues.screenTimeout
-      };
+    this.clearMessages();
+
+    switch (section) {
+      case 'display':
+        this.values.brightness = this.savedValues.brightness;
+        this.values.screenTimeout = this.savedValues.screenTimeout;
+        break;
+
+      case 'preferences':
+        this.values.temperatureUnit = this.savedValues.temperatureUnit;
+        break;
+
+      case 'power':
+        this.values.autoStandby = this.savedValues.autoStandby;
+        this.values.standbyMinutes = this.savedValues.standbyMinutes;
+        break;
     }
 
-    if (section === 'preferences') {
-      this.values = {
-        ...this.values,
-        temperatureUnit:
-          this.savedValues.temperatureUnit
-      };
-    }
-
-    if (section === 'power') {
-      this.values = {
-        ...this.values,
-        autoStandby: this.savedValues.autoStandby,
-        standbyMinutes: this.savedValues.standbyMinutes
-      };
-    }
-
-    this.showSuccess('Unsaved changes cancelled.');
+    this.message = 'Restored the saved values for this section.';
   }
-
-  /* ============================================
-     REFRESH FROM BROWSER STORAGE
-  ============================================ */
-
-  refresh(): void {
-    try {
-      const stored = this.readStorage();
-
-      this.savedValues = { ...stored };
-      this.values = { ...stored };
-
-      this.showSuccess(
-        'General Settings reloaded from kiosk browser storage.'
-      );
-
-    } catch {
-      this.showError(
-        'Unable to refresh the stored preferences.'
-      );
-    }
-  }
-
-  /* ============================================
-     NAVIGATION
-  ============================================ */
 
   goBack(): void {
     void this.router.navigateByUrl('/settings');

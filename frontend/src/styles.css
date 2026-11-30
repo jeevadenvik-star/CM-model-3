@@ -1,289 +1,43 @@
-/* =========================================================
-   GEMINI AUTOMATIC COFFEE MACHINE
-   GLOBAL DESIGN SYSTEM
-   Panel Resolution: 1024 x 600
-   ========================================================= */
-
-/* ================= DESIGN TOKENS ================= */
+/* ==========================================================================
+   GEMINI AUTOMATIC COFFEE MACHINE — UNIFIED KIOSK DESIGN SYSTEM
+   Matches features/home/home.css (White surface, #20242a ink, raised #828c96 cards)
+   ========================================================================== */
 
 :root {
-  --bg: #1b1410;
-  --surface: #2a1f19;
-  --surface-2: #3a2c23;
-  --surface-3: #453429;
+  --surface: #ffffff;
+  --ink: #20242a;
+  --secondary: #535c66;
+  --line: #d5dbe0;
+  --soft: #f5f7f8;
+  --coffee: #794823;
+  --brand-ink: #38251c;
+  --green: #167044;
+  --red: #b13333;
+  --amber: #916000;
 
-  --text: #f5ece3;
-  --muted: #b9a999;
-
-  --accent: #d9a066;
-  --accent-hover: #e7b47e;
-
-  --ok: #6cc070;
-  --warn: #e8b04a;
-  --err: #e5604f;
-
-  --border: rgba(217, 160, 102, 0.18);
-  --shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-
+  /* Aliases used by shared components (e.g. toast.ts) */
+  --err: #b13333;
   --radius: 14px;
-  --radius-sm: 9px;
 
-  --tap: 60px;
-
-  font-size: 20px;
-  color-scheme: dark;
-}
-
-/* ================= GLOBAL RESET ================= */
-
-* {
-  box-sizing: border-box;
+  --kiosk-ink: #20242a;
+  --kiosk-border: #828c96;
+  --kiosk-edge: #68727d;
+  --kiosk-shadow: 0 2px 0 var(--kiosk-edge), 0 4px 7px rgba(28, 38, 48, .24);
 }
 
 html,
 body {
   margin: 0;
+  padding: 0;
   width: 100%;
-  min-height: 100%;
-  height: auto;
-
-  background: var(--bg);
-  color: var(--text);
-
-  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
-
-  -webkit-user-select: none;
-  user-select: none;
-
-  touch-action: manipulation;
-
-  overflow-x: hidden;
-  overflow-y: auto;
-
-  cursor: auto;
-}
-
-app-root {
-  display: block;
-  width: 100%;
-  min-height: 100vh;
-  height: auto;
-  overflow: visible;
-}
-
-/* ================= TYPOGRAPHY ================= */
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  color: var(--text);
-  margin-top: 0;
-}
-
-h1 {
-  font-size: 1.6rem;
-  margin-bottom: 0.5rem;
-}
-
-h2 {
-  font-size: 1.2rem;
-  margin-bottom: 0.5rem;
-}
-
-p {
-  color: var(--muted);
-}
-
-small {
-  color: var(--muted);
-}
-
-.muted {
-  color: var(--muted);
-}
-
-/* ================= COMMON PAGE LAYOUT ================= */
-
-.screen {
-  width: 100%;
-  min-height: 100vh;
-  height: auto;
-
-  padding: 20px 28px;
-
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-
-  overflow: visible;
-}
-
-.row {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-}
-
-.grow {
-  flex: 1;
-}
-
-.grid {
-  display: grid;
-  gap: 16px;
-}
-
-/* ================= COMMON CARDS ================= */
-
-.card,
-.panel,
-.settings-card {
+  height: 100%;
   background: var(--surface);
-  color: var(--text);
-
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-
-  box-shadow: var(--shadow);
-}
-
-/* ================= BUTTONS ================= */
-
-button {
-  font-family: inherit;
-  cursor: pointer;
-}
-
-button.btn {
-  min-height: var(--tap);
-  min-width: var(--tap);
-
-  padding: 0 24px;
-
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-
-  background: var(--surface-2);
-  color: var(--text);
-
-  font-size: 1rem;
-  font-weight: 600;
-
-  transition: 0.2s ease;
-}
-
-button.btn:hover:not(:disabled) {
-  background: var(--surface-3);
-}
-
-button.btn:active:not(:disabled) {
-  filter: brightness(1.25);
-  transform: scale(0.98);
-}
-
-button.btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-button.btn.primary {
-  background: var(--accent);
-  color: #2a1a0b;
-  border-color: var(--accent);
-}
-
-button.btn.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
-
-button.btn.danger {
-  background: var(--err);
-  color: #fff;
-  border-color: var(--err);
-}
-
-/* ================= INPUT FIELDS ================= */
-
-input,
-select,
-textarea {
-  font-family: inherit;
-  color: var(--text);
-  background: var(--surface-2);
-
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-
-  padding: 12px 14px;
-
-  outline: none;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(217, 160, 102, 0.15);
-}
-
-input:disabled,
-select:disabled,
-textarea:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* ================= STATUS MESSAGES ================= */
-
-.msg {
-  min-height: 1.6rem;
-}
-
-.msg.error {
-  color: var(--err);
-}
-
-.msg.ok {
-  color: var(--ok);
-}
-
-.msg.warning {
-  color: var(--warn);
-}
-
-/* ================= COMMON PAGE FOOTER ================= */
-
-.page-footer {
-  margin-top: auto;
-  padding: 20px 0;
-
-  text-align: center;
-
-  color: var(--muted);
-  font-size: 11px;
-}
-
-/* ================= SCROLLBAR ================= */
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--bg);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--surface-3);
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+  color: var(--ink);
+  color-scheme: light;
+  font-family: "Segoe UI", Arial, sans-serif;
+  line-height: 1.25;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* ================= RESPONSIVE ================= */
@@ -308,107 +62,267 @@ body.dev-cursor {
   cursor: auto;
 }
 
+/* ==========================================================================
+   ORDER & PLACEHOLDER SCREENS (.screen)
+   ========================================================================== */
 
-/* =========================================================
-   GEMINI HOME - HEADER BUTTON RESTORATION
-   Applies only to Wi-Fi, Settings and Maintenance
-========================================================= */
-
-html body app-root .home-screen .header-right button.header-action {
-  appearance: none !important;
-  -webkit-appearance: none !important;
-
-  box-sizing: border-box !important;
-  min-height: 50px !important;
-  height: 50px !important;
-
-  padding: 6px 13px !important;
-
-  display: inline-flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 9px !important;
-
-  border: 1px solid #d58b4d !important;
-  border-radius: 11px !important;
-
-  background: linear-gradient(135deg,
-      #67432c,
-      #432819) !important;
-
-  color: #fff8ef !important;
-
-  font-family: "Segoe UI", Arial, sans-serif !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  line-height: 1.2 !important;
-
-  white-space: nowrap !important;
-  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.3) !important;
-
-  cursor: pointer !important;
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: "Segoe UI", Arial, sans-serif;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
-html body app-root .home-screen .header-right button.header-action:hover {
-  background: linear-gradient(135deg,
-      #805638,
-      #563522) !important;
-  border-color: #e4a66c !important;
+.screen h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--brand-ink);
 }
 
-html body app-root .home-screen .header-right button.header-action:active {
-  transform: scale(0.96) !important;
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
-html body app-root .home-screen .header-right button.header-action .header-icon {
-  font-size: 21px !important;
+.grow {
+  flex: 1 1 auto;
 }
 
-html body app-root .home-screen .header-right button.header-action .button-details {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 3px !important;
-  text-align: left !important;
+.muted {
+  color: var(--secondary);
+  font-size: 14px;
 }
 
-html body app-root .home-screen .header-right button.header-action .button-details strong {
-  color: #fff8ef !important;
-  font-size: 10px !important;
+.msg {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 20px;
 }
 
-html body app-root .home-screen .header-right button.header-action .button-details small {
-  color: #d8bda5 !important;
-  font-size: 9px !important;
+.msg.error {
+  color: var(--red);
 }
 
-html body app-root .home-screen .header-right button.header-action .wifi-icon {
-  width: 24px !important;
-  height: 24px !important;
-  color: #55d68b;
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 12px 24px;
+  border: 2px solid var(--kiosk-border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: var(--kiosk-shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+  text-transform: capitalize;
 }
 
-html body app-root .home-screen .header-right button.wifi-low .wifi-icon {
-  color: #ff5b50 !important;
+.btn.primary {
+  background: #f5ede6 !important;
+  border-color: var(--coffee) !important;
+  color: var(--brand-ink) !important;
 }
 
-html body app-root .home-screen .header-right button.wifi-medium .wifi-icon {
-  color: #ffad45 !important;
+.btn.danger {
+  background: #fff3f3 !important;
+  border-color: var(--red) !important;
+  color: var(--red) !important;
 }
 
-html body app-root .home-screen .header-right button.wifi-good .wifi-icon {
-  color: #55d68b !important;
+/* ==========================================================================
+   SHARED KIOSK SURFACES — MATCHING HOME.CSS ACROSS ALL SCREENS
+   ========================================================================== */
+
+app-root :is(.screen, .menu-screen, .wifi-page, .pin-screen, .coffee-page, .black-coffee-page,
+  .milk-page, .hot-water-page, .general-page, .factory-page, .maintenance-page,
+  .sales-page, .sensor-screen, .stats-page, .keyboard-screen) {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  color-scheme: light;
+  font-family: "Segoe UI", Arial, sans-serif;
 }
 
-html body app-root .home-screen .header-right button.wifi-unknown .wifi-icon {
-  color: #aaa !important;
+app-root :is(.menu-screen, .wifi-page, .pin-screen, .coffee-page, .black-coffee-page,
+  .milk-page, .hot-water-page, .general-page, .factory-page, .maintenance-page,
+  .sales-page, .sensor-screen, .stats-page)::before,
+app-root :is(.menu-screen, .wifi-page, .pin-screen, .coffee-page, .black-coffee-page,
+  .milk-page, .hot-water-page, .general-page, .factory-page, .maintenance-page,
+  .sales-page, .sensor-screen, .stats-page)::after {
+  background: transparent !important;
+  display: none !important;
 }
 
-@media (max-width: 1100px) {
-  html body app-root .home-screen .header-right button.header-action {
-    min-height: 46px !important;
-    height: 46px !important;
-    padding: 5px 9px !important;
-    gap: 6px !important;
-  }
+/* Main raised cards, headers, dialogs, and boxed controls */
+app-root :is(.card, .panel, .gemini-header, .wifi-header, .menu-card, .settings-card,
+  .current-card, .available-card, .network-row, .summary-card, .summary-item,
+  .temperature-item, .task-card, .history-row, .overview-card, .reading-item,
+  .reset-card, .restore-all-panel, .information-panel, .information-item,
+  .connection-panel, .graph-panel, .sensor-card, .pin-card, .digit-box,
+  .password-modal, .result-modal, .calendar-modal, .confirmation-modal,
+  .number-control, .stepper, .readonly-control, .read-only-control, .date-editor, .date-display,
+  .password-input-wrap, .keyboard-password-holder, .loading-panel,
+  .brightness-panel, .preference-preview, .payment-setting-row, .tracking-row,
+  .table-wrapper, .home-header, .temperature-card, .strength-section, .advertisement,
+  .keyboard-shell) {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 2px solid var(--kiosk-border) !important;
+  border-radius: 14px;
+  box-shadow: var(--kiosk-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Light backdrop for modals */
+app-root :is(.password-overlay, .modal-backdrop, .calendar-overlay, .confirmation-overlay, .result-overlay) {
+  background: rgba(32, 36, 42, 0.35) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
+/* Neutral soft surfaces behind secondary information */
+app-root :is(.menu-footer, .wifi-footer, .keyboard-topbar, .keyboard-footer,
+  .field, .field-label-row, .date-stepper, .next-service, .information-note,
+  .limit-note, .info-notice, .summary-note, .empty-state, .graph-area,
+  .toggle-row, .history-form, .modal-details, .card-icon, .heading-icon,
+  .sensor-update, .sensor-icon, .summary-icon, .overview-icon,
+  .payment-icon, .network-icon, .reset-icon, .unit-badge, .page-badge, .item-count,
+  .card-status, .payment-note, .table-wrapper th, .table-wrapper td,
+  .header-status, .read-only-badge, .empty-bar) {
+  background: var(--soft) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+  text-shadow: none !important;
+}
+
+/* Warm coffee brand badge matching home.css */
+app-root :is(.gemini-brand-icon, .brand-icon, .ad-icon) {
+  color: var(--coffee) !important;
+  background: #f5ede6 !important;
+  border: 1px solid #e4d4c7 !important;
+}
+
+app-root :is(.gemini-brand-details h1, .brand-details h1) {
+  color: var(--brand-ink) !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none !important;
+}
+
+/* Ensure all text inside light kiosk pages uses dark ink (never #fff8ef cream) */
+app-root :is(.menu-screen, .wifi-page, .pin-screen, .coffee-page, .black-coffee-page,
+  .milk-page, .hot-water-page, .general-page, .factory-page, .maintenance-page,
+  .sales-page, .sensor-screen, .stats-page, .keyboard-screen) :is(h1, h2, h3, h4, p, span, div, label, small, strong, td, th, li, a,
+  .clock, .date, .gemini-clock, .gemini-date, .eyebrow, .section-eyebrow, .field-label,
+  .footer-brand, .ad-label, .temperature-title, .summary-item span, .unit,
+  .sensor-name, .sensor-reading, .sensor-description, .network-info span,
+  .password-label, .keyboard-password-value, .footer-right, .graph-y-axis,
+  .date-value, .read-only-value, .read-only-unit, .readonly-unit) {
+  color: var(--ink);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none !important;
+}
+
+app-root :is(.gemini-brand-details span, .card-details span, .eyebrow, .section-eyebrow,
+  .gemini-date, .date, .footer-brand, .footer-right, .temperature-footer, .muted,
+  .subtitle, .field small, .network-info span) {
+  color: var(--secondary) !important;
+}
+
+app-root :is(.gemini-clock, .clock, .temperature-value, .strength-value) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Semantic Status Badges — matching home.css */
+app-root :is(.status-online, .machine-status.online, .gemini-machine-status.status-online,
+  .controller-badge.online, .connection-status.online, .live-label, .live-badge,
+  .status-banner.success, .badge-paid, .status-up-to-date) {
+  color: var(--green) !important;
+  background: #f1faf4 !important;
+  border: 1px solid #bbd9c6 !important;
+}
+
+app-root :is(.status-offline, .machine-status.offline, .gemini-machine-status.status-offline,
+  .controller-badge.offline, .connection-status.offline,
+  .status-banner.error, .error-banner, .error-message, .error-text, .badge-failed, .status-due) {
+  color: var(--red) !important;
+  background: #fff3f3 !important;
+  border: 1px solid #e8c3c3 !important;
+}
+
+app-root :is(.cleaning-notice, .warning-banner, .badge-pending, .status-due-soon) {
+  color: var(--amber) !important;
+  background: #fff8e8 !important;
+  border: 1px solid #d9be83 !important;
+}
+
+/* Raised Kiosk Buttons across all screens */
+app-root :is(.menu-screen, .wifi-page, .pin-screen, .coffee-page, .black-coffee-page,
+  .milk-page, .hot-water-page, .general-page, .factory-page, .maintenance-page,
+  .sales-page, .sensor-screen, .stats-page, .keyboard-screen, .screen) button:not([role="switch"]):not(.switch):not(.visibility-button):not(.reset-link) {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 2px solid var(--kiosk-border) !important;
+  box-shadow: var(--kiosk-shadow) !important;
+  text-shadow: none !important;
+}
+
+app-root :is(.menu-screen, .wifi-page, .pin-screen, .coffee-page, .black-coffee-page,
+  .milk-page, .hot-water-page, .general-page, .factory-page, .maintenance-page,
+  .sales-page, .sensor-screen, .stats-page, .keyboard-screen, .screen) button.primary,
+app-root :is(.coffee-page, .black-coffee-page, .milk-page, .hot-water-page, .general-page,
+  .factory-page, .maintenance-page, .wifi-page) button.primary-btn {
+  background: #f5ede6 !important;
+  border-color: var(--coffee) !important;
+  color: var(--brand-ink) !important;
+}
+
+app-root :is(.menu-screen, .wifi-page, .pin-screen, .coffee-page, .black-coffee-page,
+  .milk-page, .hot-water-page, .general-page, .factory-page, .maintenance-page,
+  .sales-page, .sensor-screen, .stats-page, .keyboard-screen, .screen) button:is(.danger, .danger-btn) {
+  background: #fff3f3 !important;
+  border-color: var(--red) !important;
+  color: var(--red) !important;
+}
+
+app-root :is(.gemini-header, .menu-footer, .menu-card, .keyboard-screen) button span,
+app-root .menu-card :is(.card-arrow, .card-details) {
+  color: inherit !important;
+  text-shadow: none !important;
+}
+
+app-root :is(.settings-card, .password-modal, .history-form, .number-control, .stepper) :is(input:not([type="range"]):not([type="checkbox"]), select, textarea) {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+  text-shadow: none !important;
+}
+
+/* Keep selection visible on raised buttons and rows */
+app-root button:is(.active, .selected, [aria-pressed="true"]),
+app-root :is(.digit-box.filled, .network-row.network-connected) {
+  outline: 2px solid var(--green);
+  outline-offset: -3px;
+}
+
+app-root button:not(:disabled):active:not([role="switch"]):not(.switch) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--kiosk-edge), 0 2px 3px rgba(28, 38, 48, .18) !important;
 }

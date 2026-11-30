@@ -1155,7 +1155,7 @@ type DatePart = 'day' | 'month';
 
     .gemini-brand-details h1 {
       margin: 0;
-      color: #fff8ef;
+      color: #20242a;
       font-size: 17px;
       font-weight: 900;
       letter-spacing: 1.6px;
@@ -1185,7 +1185,7 @@ type DatePart = 'day' | 'month';
     }
 
     .gemini-clock {
-      color: #fff8ef;
+      color: #20242a;
       font-size: 16px;
       font-weight: 800;
       letter-spacing: .5px;
@@ -1193,7 +1193,7 @@ type DatePart = 'day' | 'month';
     }
 
     .gemini-date {
-      color: #bca58f;
+      color: #535c66;
       font-size: 8px;
       font-weight: 600;
     }
@@ -1266,7 +1266,7 @@ type DatePart = 'day' | 'month';
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
 
-      color: #fff8ef;
+      color: #20242a;
     }
 
     .header-action:hover,
@@ -1294,7 +1294,7 @@ type DatePart = 'day' | 'month';
     }
 
     .action-details strong {
-      color: #fff8ef;
+      color: #20242a;
       font-size: 9px;
     }
 
@@ -1386,7 +1386,7 @@ type DatePart = 'day' | 'month';
 
     .page-heading h2 {
       margin: 0 0 4px;
-      color: #fff8ef;
+      color: #20242a;
       font-size: 21px;
       font-weight: 800;
     }
@@ -1497,7 +1497,7 @@ type DatePart = 'day' | 'month';
 
     .card-heading h2 {
       margin: 0 0 5px;
-      color: #fff8ef;
+      color: #20242a;
       font-size: 17px;
       font-weight: 800;
     }
@@ -1538,7 +1538,7 @@ type DatePart = 'day' | 'month';
     }
 
     .payment-setting-details strong {
-      color: #fff8ef;
+      color: #20242a;
       font-size: 14px;
       font-weight: 800;
     }
@@ -1709,7 +1709,7 @@ type DatePart = 'day' | 'month';
     }
 
     .summary-card strong {
-      color: #fff8ef;
+      color: #20242a;
       font-size: 22px;
       font-weight: 900;
     }
@@ -1755,7 +1755,7 @@ type DatePart = 'day' | 'month';
 
     .task-title h3 {
       margin: 0 0 5px;
-      color: #fff8ef;
+      color: #20242a;
       font-size: 14px;
       font-weight: 800;
     }
@@ -1812,7 +1812,7 @@ type DatePart = 'day' | 'month';
     }
 
     .tracking-details strong {
-      color: #fff8ef;
+      color: #20242a;
       font-size: 11px;
     }
 
@@ -1836,7 +1836,7 @@ type DatePart = 'day' | 'month';
     }
 
     .field-label {
-      color: #fff8ef;
+      color: #20242a;
       font-size: 11px;
       font-weight: 700;
     }
@@ -1878,7 +1878,7 @@ type DatePart = 'day' | 'month';
         rgba(69,39,24,.72)
       );
 
-      color: #fff8ef;
+      color: #20242a;
       font-size: 25px;
       font-weight: 700;
     }
@@ -1904,7 +1904,7 @@ type DatePart = 'day' | 'month';
 
       outline: none;
       background: rgba(40,24,16,.7);
-      color: #fff8ef;
+      color: #20242a;
 
       font-family: inherit;
       font-size: 12px;
@@ -1966,7 +1966,7 @@ type DatePart = 'day' | 'month';
     }
 
     .date-value strong {
-      color: #fff8ef;
+      color: #20242a;
       font-size: 12px;
       font-weight: 800;
       white-space: nowrap;
@@ -1986,7 +1986,7 @@ type DatePart = 'day' | 'month';
         rgba(69,39,24,.65)
       );
 
-      color: #fff8ef;
+      color: #20242a;
       font-size: 10px;
       font-weight: 800;
       white-space: nowrap;
@@ -2030,7 +2030,7 @@ type DatePart = 'day' | 'month';
 
       background: rgba(40,24,16,.7);
 
-      color: #fff8ef;
+      color: #20242a;
       font-size: 16px;
       font-weight: 900;
     }
@@ -2041,7 +2041,7 @@ type DatePart = 'day' | 'month';
       justify-content: space-between;
       gap: 10px;
 
-      color: #fff8ef;
+      color: #20242a;
       font-size: 11px;
       font-weight: 800;
     }
@@ -2173,7 +2173,7 @@ type DatePart = 'day' | 'month';
       border-radius: 10px;
 
       background: rgba(84,51,34,.53);
-      color: #fff8ef;
+      color: #20242a;
 
       font-size: 10px;
       font-weight: 800;
@@ -2269,7 +2269,7 @@ type DatePart = 'day' | 'month';
     }
 
     .history-details strong {
-      color: #fff8ef;
+      color: #20242a;
       font-size: 11px;
     }
 
@@ -2309,7 +2309,7 @@ type DatePart = 'day' | 'month';
     }
 
     .empty-history strong {
-      color: #fff8ef;
+      color: #20242a;
       font-size: 12px;
     }
 
@@ -2357,7 +2357,7 @@ type DatePart = 'day' | 'month';
         rgba(69,39,24,.65)
       );
 
-      color: #fff8ef;
+      color: #20242a;
 
       font-size: 13px;
       font-weight: 800;

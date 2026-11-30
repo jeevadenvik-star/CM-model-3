@@ -1,4 +1,3 @@
-
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,7 +6,6 @@ import {
   inject,
   signal
 } from '@angular/core';
-
 import { Router } from '@angular/router';
 
 interface Sensor {
@@ -24,1280 +22,494 @@ interface Sensor {
 
   template: `
     <main class="sensor-screen">
-
-      <!-- GEMINI SHARED HEADER -->
       <header class="gemini-header">
+        <div class="brand">
+          <span class="icon-tile brand-icon" aria-hidden="true">☕</span>
 
-        <div class="gemini-brand">
-          <div class="gemini-brand-icon">☕</div>
-
-          <div class="gemini-brand-details">
+          <div class="brand-details">
             <h1>GEMINI</h1>
             <span>AUTOMATIC COFFEE MACHINE</span>
           </div>
         </div>
 
-        <div class="gemini-header-center">
-          <div class="gemini-clock">
-            {{ timeText() }}
-          </div>
-
-          <div class="gemini-date">
-            {{ dateText() }}
-          </div>
+        <div class="header-clock">
+          <strong>{{ timeText() }}</strong>
+          <span>{{ dateText() }}</span>
         </div>
-
-        <div class="gemini-header-right"></div>
       </header>
 
-      <!-- SCROLLABLE CONTENT -->
-      <div class="sensor-scroll">
-
-        <!-- PAGE HEADING -->
+      <div class="sensor-content">
         <div class="page-heading">
-
           <div class="heading-left">
-
-            <div class="heading-icon">📊</div>
+            <span class="icon-tile" aria-hidden="true">📊</span>
 
             <div>
-              <span class="eyebrow">
-                MACHINE MONITORING
-              </span>
-
+              <span class="eyebrow">MACHINE MONITORING</span>
               <h2>Live Sensor Readings</h2>
-
-              <p>
-                Monitor machine parameters and sensor activity
-              </p>
+              <p>Monitor machine parameters and sensor activity.</p>
             </div>
-
           </div>
 
-          <div class="connection-status">
-            <span class="status-dot"></span>
-
+          <div class="controller-status">
+            <span class="status-dot" aria-hidden="true"></span>
             <div>
-              <span>CONTROLLER STATUS</span>
-              <strong>WAITING FOR DATA</strong>
+              <span class="status-label">CONTROLLER STATUS</span>
+              <strong>Waiting for data</strong>
             </div>
           </div>
-
         </div>
 
-        <!-- SENSOR OVERVIEW HEADING -->
-        <div class="section-heading">
-
-          <div>
-            <span class="section-eyebrow">
-              LIVE PARAMETERS
-            </span>
-
-            <h2>Sensor Overview</h2>
+        <section aria-labelledby="overview-title">
+          <div class="section-heading">
+            <h3 id="overview-title">Sensor Overview</h3>
+            <span class="data-badge">No live data</span>
           </div>
 
-          <span class="data-badge">
-            <span class="small-dot"></span>
-            NO LIVE DATA
-          </span>
-
-        </div>
-
-        <!-- SENSOR CARDS -->
-        <section class="sensor-grid">
-
-          @for (sensor of sensors; track sensor.name) {
-
-            <article class="sensor-card">
-
-              <div class="sensor-top">
-
-                <div class="sensor-icon">
-                  {{ sensor.icon }}
+          <div class="sensor-grid">
+            @for (sensor of sensors; track sensor.name) {
+              <article class="sensor-card">
+                <div class="card-heading">
+                  <span class="icon-tile sensor-icon" aria-hidden="true">
+                    {{ sensor.icon }}
+                  </span>
+                  <h4>{{ sensor.name }}</h4>
                 </div>
 
-                <span class="sensor-indicator"></span>
+                <div class="sensor-reading">
+                  <strong aria-hidden="true">—</strong>
+                  <span class="unit">{{ sensor.unit }}</span>
+                </div>
 
-              </div>
+                <p>{{ sensor.description }}</p>
 
-              <div class="sensor-name">
-                {{ sensor.name }}
-              </div>
-
-              <div class="sensor-reading">
-                --
-
-                <span>
-                  {{ sensor.unit }}
-                </span>
-              </div>
-
-              <div class="sensor-description">
-                {{ sensor.description }}
-              </div>
-
-              <div class="sensor-footer">
-                <span>AWAITING DATA</span>
-                <span class="offline-dot"></span>
-              </div>
-
-            </article>
-
-          }
-
+                <div class="sensor-footer">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  Awaiting data
+                </div>
+              </article>
+            }
+          </div>
         </section>
 
-        <!-- GRAPH PANEL -->
-        <section class="graph-panel">
-
+        <section class="graph-panel" aria-labelledby="graph-title">
           <div class="graph-header">
-
-            <div>
-              <span class="section-eyebrow">
-                PERFORMANCE MONITORING
-              </span>
-
-              <h2>Sensor Trend Graph</h2>
-            </div>
-
-            <span class="graph-period">
-              REAL-TIME
-            </span>
-
+            <h3 id="graph-title">Sensor Trend Graph</h3>
           </div>
 
           <div class="graph-content">
-
-            <!-- Y AXIS -->
-            <div class="graph-y-axis">
-              <span>100</span>
-              <span>75</span>
-              <span>50</span>
-              <span>25</span>
-              <span>0</span>
+            <div class="graph-axis" aria-hidden="true">
+              @for (tick of graphTicks; track tick) {
+                <span>{{ tick }}</span>
+              }
             </div>
 
-            <!-- EMPTY GRAPH -->
             <div class="graph-area">
-
-              <div class="graph-lines">
-                <div></div>
-                <div></div>
-                <div></div>
-                <div></div>
-                <div></div>
+              <div class="graph-lines" aria-hidden="true">
+                @for (tick of graphTicks; track tick) {
+                  <span></span>
+                }
               </div>
 
               <div class="graph-empty">
-
-                <div class="graph-empty-icon">
-                  📈
-                </div>
-
-                <strong>
-                  No sensor readings available
-                </strong>
-
-                <span>
-                  Graph data will appear after
-                  live sensor integration
-                </span>
-
+                <strong>No sensor readings available</strong>
+                <p>Trend history will appear here once the sensor feed is connected.</p>
               </div>
-
             </div>
-
           </div>
 
-          <!-- GRAPH LEGEND -->
-          <div class="graph-legend">
-
-            <span>
-              <i class="legend-temp"></i>
-              Temperature
-            </span>
-
-            <span>
-              <i class="legend-pressure"></i>
-              Pressure
-            </span>
-
-            <span>
-              <i class="legend-flow"></i>
-              Flow Rate
-            </span>
-
-          </div>
-
+          <ul class="graph-legend" aria-label="Trend series">
+            <li><span class="legend-dot temperature"></span>Temperature</li>
+            <li><span class="legend-dot pressure"></span>Pressure</li>
+            <li><span class="legend-dot flow"></span>Flow Rate</li>
+          </ul>
         </section>
-
       </div>
 
-      <!-- FIXED BOTTOM FOOTER -->
       <footer class="menu-footer">
-
-        <button
-          class="footer-button"
-          type="button"
-          (click)="back()">
-
-          <span class="footer-icon">←</span>
-          Back
-
-        </button>
-
-        <span class="footer-brand">
-          GEMINI <span>•</span> COFFEE SYSTEM
-        </span>
-
-        <button
-          class="footer-button"
-          type="button"
-          (click)="home()">
-
-          <span class="footer-icon">⌂</span>
-          Home
-
-        </button>
-
+        <button type="button" (click)="back()">← Back</button>
+        <span>GEMINI • COFFEE SYSTEM</span>
+        <button type="button" (click)="home()">⌂ Home</button>
       </footer>
-
     </main>
   `,
 
   styles: [`
-
-    /* ===========================================
-       GEMINI AUTOMATIC COFFEE MACHINE
-       LIVE SENSOR READINGS
-       MADRAS COFFEE GLASS THEME
-       DESIGNED FOR 1024 x 600 TOUCH DISPLAY
-    =========================================== */
-
     :host {
-      display: block;
       position: fixed;
       inset: 0;
-
-      width: 100vw;
-      height: 100dvh;
-
-      min-width: 0;
-      min-height: 0;
-
+      display: block;
       overflow: hidden;
+      color-scheme: light;
     }
 
-    .sensor-screen,
-    .sensor-screen *,
-    .sensor-screen *::before,
-    .sensor-screen *::after {
+    *, *::before, *::after {
       box-sizing: border-box;
     }
 
-    /* ===========================================
-       FULL SCREEN WITH COFFEE BACKGROUND
-    =========================================== */
-
     .sensor-screen {
-      --coffee-dark: #29170f;
-      --coffee-deep: #1b100b;
-      --coffee-medium: #543322;
-      --coffee-light: #805638;
-      --coffee-orange: #d58b4d;
-      --coffee-gold: #e4a66c;
-
-      --cream: #fff8ef;
-      --cream-muted: #d8bda5;
-      --muted: #bca58f;
-
-      position: relative;
-      isolation: isolate;
-
-      width: 100%;
-      height: 100%;
-
-      min-width: 0;
-      min-height: 0;
+      --ink: #20242a;
+      --muted: #46515c;
+      --edge: #828c96;
+      --line: #c8cfd5;
+      --soft: #f5f7f8;
+      --waiting: #805000;
+      --raised: 0 2px 0 #68727d, 0 4px 7px rgba(28, 38, 48, .24);
 
       display: flex;
       flex-direction: column;
-      gap: 12px;
-
+      gap: 9px;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
       padding: 9px 12px 8px;
-
       overflow: hidden;
-
-      color: var(--cream);
-      background: #21150f;
-
-      font-family: "Segoe UI", Arial, sans-serif;
+      background: #fff;
+      color: var(--ink);
+      font: 14px/1.4 "Segoe UI", Arial, sans-serif;
     }
 
-    /* COFFEE PHOTOGRAPH */
-
-    .sensor-screen::before {
-      content: "";
-
-      position: absolute;
-      inset: -15px;
-      z-index: 0;
-
-      background-image:
-        url('/assets/Coffe_Machine-BG.png?v=2');
-
-      background-position: center center;
-      background-size: cover;
-      background-repeat: no-repeat;
-
-      filter: blur(2px);
-      transform: scale(1.025);
-
-      pointer-events: none;
+    .gemini-header, .controller-status, .sensor-card,
+    .graph-panel, .menu-footer button {
+      border: 2px solid var(--edge);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink);
+      box-shadow: var(--raised);
     }
 
-    /* DARK TRANSLUCENT OVERLAY */
-
-    .sensor-screen::after {
-      content: "";
-
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-
-      background: linear-gradient(
-        120deg,
-        rgba(25,14,9,.45),
-        rgba(36,19,11,.34) 48%,
-        rgba(25,14,9,.53)
-      );
-
-      pointer-events: none;
+    h1, h2, h3, h4, p, ul {
+      margin: 0;
     }
 
-    /* FOREGROUND CONTENT */
-
-    .sensor-screen > * {
-      position: relative;
-      z-index: 1;
+    h1, h2, h3, h4 {
+      color: var(--ink);
+      font-weight: 800;
+      line-height: 1.18;
     }
 
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      touch-action: manipulation;
+    h2 { font-size: 23px; }
+    h3 { font-size: 19px; }
+    h4 { font-size: 15px; }
+
+    p {
+      color: var(--muted);
+      font-size: 13px;
+      overflow-wrap: anywhere;
     }
 
-    button:active {
-      transform: scale(.97);
-    }
-
-    button:focus-visible {
-      outline: 2px solid #ffd09f;
-      outline-offset: 2px;
-    }
-
-    /* ===========================================
-       SHARED GEMINI HEADER
-    =========================================== */
+    /* Fixed header */
 
     .gemini-header {
-      width: 100%;
-      height: 56px;
-      min-height: 56px;
-
-      flex-shrink: 0;
-
+      flex: none;
       display: grid;
-
-      grid-template-columns:
-        minmax(0,1fr)
-        auto
-        minmax(0,1fr);
-
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
-      gap: 7px;
-
-      padding: 5px 9px;
-
-      border: 1px solid rgba(228,166,108,.53);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        110deg,
-        rgba(96,57,35,.56),
-        rgba(37,22,14,.47)
-      );
-
-      backdrop-filter: blur(12px) saturate(140%);
-      -webkit-backdrop-filter: blur(12px) saturate(140%);
-
-      box-shadow:
-        0 4px 18px rgba(0,0,0,.25),
-        inset 0 1px 0 rgba(255,255,255,.13);
+      gap: 10px;
+      min-height: 62px;
+      padding: 6px 12px;
     }
 
-    /* BRAND */
-
-    .gemini-brand {
-      grid-column: 1;
-      justify-self: start;
-
+    .brand, .heading-left, .card-heading {
       display: flex;
       align-items: center;
       gap: 10px;
-
       min-width: 0;
     }
 
-    .gemini-brand-icon {
-      width: 38px;
-      height: 38px;
-
-      flex-shrink: 0;
-
+    .icon-tile {
+      flex: none;
       display: grid;
       place-items: center;
-
-      border-radius: 10px;
-
-      background: linear-gradient(
-        145deg,
-        #e4a66c,
-        #a96534
-      );
-
-      font-size: 21px;
-
-      box-shadow:
-        inset 0 1px 2px rgba(255,255,255,.3),
-        0 3px 7px rgba(0,0,0,.3);
-    }
-
-    .gemini-brand-details {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .gemini-brand-details h1 {
-      margin: 0;
-
-      color: #fff8ef;
-
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: 1.6px;
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--soft);
+      font-size: 22px;
       line-height: 1;
     }
 
-    .gemini-brand-details span {
-      color: #d8bda5;
+    .brand-icon { background: #f6efe9; }
 
-      font-size: 7px;
-      font-weight: 700;
-      letter-spacing: 1px;
-
-      white-space: nowrap;
-    }
-
-    /* CENTER CLOCK */
-
-    .gemini-header-center {
-      grid-column: 2;
-      justify-self: center;
-
-      display: flex;
-      flex-direction: column;
-
-      align-items: center;
-      justify-content: center;
-
-      gap: 3px;
-
-      min-width: 0;
-
-      text-align: center;
-      white-space: nowrap;
-    }
-
-    .gemini-clock {
-      color: #fff8ef;
-
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: .5px;
-      line-height: 1.1;
-
-      font-variant-numeric: tabular-nums;
-    }
-
-    .gemini-date {
-      color: #bca58f;
-
-      font-size: 8px;
-      font-weight: 600;
-    }
-
-    .gemini-header-right {
-      grid-column: 3;
-      min-width: 0;
-    }
-
-    /* ===========================================
-       SCROLLABLE CONTENT
-    =========================================== */
-
-    .sensor-scroll {
-      flex: 1;
-
-      min-height: 0;
-      min-width: 0;
-
-      display: flex;
-      flex-direction: column;
-
-      gap: 13px;
-
-      overflow-x: hidden;
-      overflow-y: auto;
-
-      padding: 2px 3px 12px;
-
-      scrollbar-width: thin;
-      scrollbar-color: #805638 #21140e;
-    }
-
-    .sensor-scroll::-webkit-scrollbar {
-      width: 7px;
-    }
-
-    .sensor-scroll::-webkit-scrollbar-thumb {
-      background: #805638;
-      border-radius: 10px;
-    }
-
-    /* ===========================================
-       PAGE HEADING
-    =========================================== */
-
-    .page-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-
-      gap: 12px;
-
-      margin: 3px 0 0;
-
-      flex-shrink: 0;
-    }
-
-    .heading-left {
-      display: flex;
-      align-items: center;
-
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .heading-icon {
-      width: 45px;
-      height: 45px;
-
-      flex-shrink: 0;
-
+    .brand-details, .header-clock {
       display: grid;
-      place-items: center;
-
-      border: 1px solid rgba(228,166,108,.53);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-
-      font-size: 22px;
+      gap: 2px;
     }
 
-    .eyebrow,
-    .section-eyebrow {
-      display: block;
-      margin-bottom: 5px;
-
-      color: #e4a66c;
-
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 1.4px;
-    }
-
-    .page-heading h2 {
-      margin: 0 0 4px;
-
-      color: #fff8ef;
-
+    .brand-details h1 {
+      color: #38251c;
+      -webkit-text-fill-color: currentColor;
       font-size: 21px;
-      font-weight: 800;
+      letter-spacing: 1.5px;
     }
 
-    .page-heading p {
-      margin: 0;
-
-      color: #dfc3a9;
+    .brand-details > span, .eyebrow, .status-label, .menu-footer > span {
+      color: var(--muted);
       font-size: 11px;
-    }
-
-    /* ===========================================
-       CONTROLLER STATUS
-    =========================================== */
-
-    .connection-status {
-      display: flex;
-      align-items: center;
-
-      gap: 9px;
-
-      flex-shrink: 0;
-
-      padding: 9px 13px;
-
-      border: 1px solid rgba(228,166,108,.48);
-      border-radius: 11px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(121,73,45,.56),
-        rgba(43,27,18,.52)
-      );
-
-      backdrop-filter: blur(9px);
-      -webkit-backdrop-filter: blur(9px);
-
-      box-shadow:
-        inset 0 1px 0 rgba(255,255,255,.07);
-    }
-
-    .connection-status > div {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .connection-status div span {
-      color: #e3c8ad;
-
-      font-size: 8px;
-      font-weight: 700;
+      font-weight: 750;
       letter-spacing: .7px;
     }
 
-    .connection-status strong {
-      color: #e4a66c;
-
-      font-size: 10px;
-      font-weight: 800;
+    .header-clock {
+      grid-column: 2;
+      text-align: center;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
-    .status-dot {
-      width: 9px;
-      height: 9px;
+    .header-clock strong { font-size: 19px; }
+    .header-clock span { color: var(--muted); font-size: 12px; }
 
-      flex-shrink: 0;
+    /* Scrollable readings */
 
-      border-radius: 50%;
-      background: #e4a66c;
+    .sensor-content {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+      padding: 4px 7px 12px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #8b969f transparent;
     }
 
-    /* ===========================================
-       SENSOR SECTION HEADING
-    =========================================== */
-
-    .section-heading {
+    .page-heading, .section-heading, .menu-footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-
       gap: 12px;
-
-      flex-shrink: 0;
     }
 
-    .section-heading h2 {
-      margin: 0;
+    .page-heading { margin-bottom: 14px; }
+    .section-heading { margin-bottom: 10px; }
+    .page-heading p { margin-top: 4px; }
 
-      color: #fff8ef;
-
-      font-size: 17px;
-      font-weight: 800;
+    .eyebrow {
+      display: block;
+      margin-bottom: 3px;
     }
 
-    .data-badge {
+    .controller-status {
+      flex: none;
       display: flex;
       align-items: center;
+      gap: 9px;
+      padding: 7px 12px;
+    }
 
-      gap: 7px;
+    .controller-status > div {
+      display: grid;
+      gap: 2px;
+    }
 
-      padding: 8px 12px;
+    .controller-status strong {
+      color: var(--waiting);
+      font-size: 14px;
+    }
 
-      border: 1px solid rgba(228,166,108,.48);
-      border-radius: 20px;
+    .status-dot, .legend-dot {
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
 
-      background: rgba(84,51,34,.45);
+    .status-dot { background: #a46b18; }
 
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-
-      color: #e5bd99;
-
-      font-size: 9px;
-      font-weight: 800;
-
+    .data-badge {
+      padding: 4px 9px;
+      border: 1px solid #dac398;
+      border-radius: 16px;
+      background: #fff7e7;
+      color: var(--waiting);
+      font-size: 12px;
+      font-weight: 750;
       white-space: nowrap;
     }
 
-    .small-dot {
-      width: 7px;
-      height: 7px;
-
-      border-radius: 50%;
-      background: #e6a65d;
-    }
-
-    /* ===========================================
-       SENSOR GRID
-    =========================================== */
-
     .sensor-grid {
       display: grid;
-
-      grid-template-columns:
-        repeat(4,minmax(0,1fr));
-
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-
-      flex-shrink: 0;
     }
-
-    /* GLASS SENSOR CARD */
 
     .sensor-card {
-      min-width: 0;
-      min-height: 155px;
-
-      padding: 13px;
-
       display: flex;
       flex-direction: column;
-
-      gap: 7px;
-
-      border: 1px solid rgba(228,166,108,.43);
-      border-radius: 14px;
-
-      background: linear-gradient(
-        145deg,
-        rgba(101,60,38,.62),
-        rgba(38,22,15,.54)
-      );
-
-      backdrop-filter: blur(10px) saturate(135%);
-      -webkit-backdrop-filter: blur(10px) saturate(135%);
-
-      box-shadow:
-        0 5px 16px rgba(0,0,0,.27),
-        inset 0 1px 0 rgba(255,255,255,.09);
-    }
-
-    .sensor-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      padding: 12px;
     }
 
     .sensor-icon {
-      width: 37px;
-      height: 37px;
-
-      display: grid;
-      place-items: center;
-
-      border: 1px solid rgba(255,255,255,.2);
-      border-radius: 10px;
-
-      background: rgba(255,255,255,.12);
-
-      font-size: 20px;
+      width: 36px;
+      height: 36px;
+      font-size: 19px;
     }
 
-    .sensor-indicator {
-      width: 8px;
-      height: 8px;
-
-      border-radius: 50%;
-      background: #e6a65d;
+    .sensor-reading {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
     }
 
-    .sensor-name {
-      color: #e5c6a9;
+    .sensor-reading strong {
+      font-size: 28px;
+      line-height: 1;
+    }
 
+    .unit {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .sensor-footer {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: auto;
+      padding-top: 7px;
+      border-top: 1px solid var(--line);
+      color: var(--waiting);
       font-size: 12px;
       font-weight: 700;
     }
 
-    .sensor-reading {
-      color: #fff8ef;
-
-      font-size: 26px;
-      font-weight: 800;
-      line-height: 1;
-    }
-
-    .sensor-reading span {
-      color: #d8bda5;
-
-      font-size: 11px;
-      font-weight: 600;
-    }
-
-    .sensor-description {
-      color: #e0c8b0;
-
-      font-size: 10px;
-      line-height: 1.3;
-    }
-
-    .sensor-footer {
-      margin-top: auto;
-      padding-top: 9px;
-
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-
-      border-top:
-        1px solid rgba(228,166,108,.25);
-
-      color: #e0c8b0;
-
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: .5px;
-    }
-
-    .offline-dot {
-      width: 7px;
-      height: 7px;
-
-      border-radius: 50%;
-      background: #e6a65d;
-    }
-
-    /* ===========================================
-       FROSTED GRAPH PANEL
-    =========================================== */
+    /* Trend graph empty state */
 
     .graph-panel {
-      flex: 1;
-      min-height: 190px;
-
-      padding: 15px;
-
-      display: flex;
-      flex-direction: column;
-
-      gap: 12px;
-
-      border: 1px solid rgba(228,166,108,.43);
-      border-radius: 14px;
-
-      background: linear-gradient(
-        145deg,
-        rgba(101,60,38,.62),
-        rgba(38,22,15,.54)
-      );
-
-      backdrop-filter: blur(10px) saturate(135%);
-      -webkit-backdrop-filter: blur(10px) saturate(135%);
-
-      box-shadow:
-        0 5px 16px rgba(0,0,0,.27),
-        inset 0 1px 0 rgba(255,255,255,.09);
+      margin-top: 14px;
+      padding: 13px;
     }
 
-    .graph-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-
-      gap: 12px;
-
-      flex-shrink: 0;
-    }
-
-    .graph-header h2 {
-      margin: 0;
-
-      color: #fff8ef;
-
-      font-size: 16px;
-      font-weight: 800;
-    }
-
-    .graph-period {
-      padding: 7px 12px;
-
-      border: 1px solid rgba(228,166,108,.48);
-      border-radius: 20px;
-
-      background: rgba(84,51,34,.42);
-
-      color: #e5bd99;
-
-      font-size: 9px;
-      font-weight: 800;
-    }
+    .graph-header { margin-bottom: 10px; }
 
     .graph-content {
-      flex: 1;
-      min-height: 95px;
-
-      display: flex;
-      gap: 10px;
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 8px;
+      min-height: 105px;
     }
 
-    .graph-y-axis {
-      width: 25px;
-
-      flex-shrink: 0;
-
+    .graph-axis, .graph-lines {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+    }
 
-      color: #e0c8b0;
-      font-size: 9px;
+    .graph-axis {
+      color: var(--muted);
+      font-size: 11px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
     .graph-area {
       position: relative;
-
-      flex: 1;
+      display: grid;
+      place-items: center;
       min-width: 0;
+      padding: 10px;
+      border-left: 1px solid var(--line);
     }
 
     .graph-lines {
       position: absolute;
-      inset: 0;
-
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      inset: 7px 0;
+      pointer-events: none;
     }
 
-    .graph-lines div {
-      border-top:
-        1px dashed rgba(255,255,255,.19);
-    }
+    .graph-lines span { border-top: 1px dashed var(--line); }
 
     .graph-empty {
-      position: absolute;
-      inset: 0;
-
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-
-      gap: 6px;
-
+      position: relative;
+      max-width: 100%;
+      padding: 6px 12px;
+      background: #fff;
       text-align: center;
     }
 
-    .graph-empty-icon {
-      font-size: 25px;
-      opacity: .85;
-    }
-
-    .graph-empty strong {
-      color: #f4d6b7;
-      font-size: 12px;
-    }
-
-    .graph-empty span {
-      color: #e0c8b0;
-      font-size: 10px;
-    }
-
-    /* ===========================================
-       GRAPH LEGEND
-    =========================================== */
+    .graph-empty p { margin-top: 3px; }
 
     .graph-legend {
       display: flex;
-      align-items: center;
       justify-content: center;
-
       flex-wrap: wrap;
-
-      gap: 22px;
-
-      flex-shrink: 0;
-
-      color: #e0c8b0;
-      font-size: 10px;
+      gap: 6px 20px;
+      margin-top: 9px;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 12px;
     }
 
-    .graph-legend span {
+    .graph-legend li {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
     }
 
-    .graph-legend i {
-      width: 9px;
-      height: 9px;
+    .temperature { background: #a45320; }
+    .pressure { background: #286a9d; }
+    .flow { background: #27774c; }
 
-      display: inline-block;
-      border-radius: 50%;
-    }
-
-    .legend-temp {
-      background: #e5a66c;
-    }
-
-    .legend-pressure {
-      background: #65b5d6;
-    }
-
-    .legend-flow {
-      background: #75c99b;
-    }
-
-    /* ===========================================
-       FROSTED FOOTER
-    =========================================== */
+    /* Fixed navigation */
 
     .menu-footer {
-      min-height: 54px;
-      flex-shrink: 0;
-
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-
-      padding-top: 9px;
-
-      border-top:
-        1px solid rgba(228,166,108,.3);
+      flex: none;
+      padding-top: 5px;
+      border-top: 1px solid var(--line);
     }
 
-    .footer-button {
-      min-width: 135px;
-      min-height: 48px;
-      padding: 0 17px;
-
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      gap: 9px;
-
-      border: 1px solid rgba(228,166,108,.58);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-
-      color: #fff8ef;
-
-      font-size: 13px;
-      font-weight: 800;
-
-      box-shadow:
-        0 3px 8px rgba(0,0,0,.2);
+    .menu-footer button {
+      min-width: 115px;
+      min-height: 60px;
+      padding: 8px 16px;
+      font: inherit;
+      font-weight: 750;
+      cursor: pointer;
+      touch-action: manipulation;
     }
 
-    .footer-button:hover {
-      border-color: #e4a66c;
-      background: rgba(128,86,56,.85);
+    @media (hover: hover) {
+      .menu-footer button:hover {
+        border-color: #616d78;
+        background: var(--soft);
+      }
     }
 
-    .footer-icon {
-      font-size: 21px;
+    .menu-footer button:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #68727d;
     }
 
-    .footer-brand {
-      color: #e0b894;
-
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 1.4px;
-
-      text-shadow:
-        0 1px 3px rgba(0,0,0,.6);
+    .menu-footer button:focus-visible {
+      outline: 3px solid #2565a0;
+      outline-offset: 2px;
     }
-
-    .footer-brand span {
-      color: #d58b4d;
-    }
-
-    /* ===========================================
-       RESPONSIVE LAYOUT
-    =========================================== */
 
     @media (max-width: 850px) {
-
-      .sensor-grid {
-        grid-template-columns:
-          repeat(2,minmax(0,1fr));
-      }
-
-      .sensor-card {
-        min-height: 140px;
-      }
+      .sensor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
-    @media (max-width: 650px) {
-
-      .sensor-screen {
-        padding: 8px;
-        gap: 9px;
-      }
-
-      .gemini-header {
-        gap: 4px;
-        padding: 5px;
-      }
-
-      .gemini-brand {
-        gap: 5px;
-      }
-
-      .gemini-brand-icon {
-        width: 32px;
-        height: 32px;
-      }
-
-      .gemini-brand-details h1 {
-        font-size: 13px;
-      }
-
-      .gemini-brand-details span {
-        font-size: 5px;
-        letter-spacing: .5px;
-      }
-
-      .gemini-clock {
-        font-size: 12px;
-      }
-
-      .gemini-date {
-        font-size: 7px;
-      }
-
-      .page-heading h2 {
-        font-size: 17px;
-      }
-
-      .page-heading p {
-        font-size: 9px;
-      }
-
-      .heading-icon {
-        width: 37px;
-        height: 37px;
-      }
-
-      .connection-status {
-        padding: 7px;
-      }
-
-      .connection-status strong {
-        font-size: 8px;
-      }
-
-      .graph-legend {
-        gap: 10px;
-      }
-
-      .footer-button {
-        min-width: 100px;
-        min-height: 43px;
-      }
-
-      .footer-brand {
-        font-size: 8px;
-        letter-spacing: .8px;
-      }
+    @media (max-width: 600px) {
+      .sensor-screen { padding: 6px; }
+      .gemini-header { grid-template-columns: minmax(0, 1fr) auto; }
+      .page-heading { flex-wrap: wrap; }
+      .heading-left > .icon-tile { display: none; }
+      .menu-footer button { min-width: 95px; }
     }
 
-    @media (max-width: 420px) {
-
-      .page-heading {
-        flex-wrap: wrap;
-      }
-
-      .connection-status {
-        width: 100%;
-      }
-
-      .sensor-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .footer-brand {
-        display: none;
-      }
+    @media (max-width: 440px) {
+      .sensor-grid { grid-template-columns: 1fr; }
+      .menu-footer > span { display: none; }
     }
-
-    @media (max-height: 650px) {
-
-      .sensor-screen {
-        gap: 9px;
-      }
-
-      .sensor-scroll {
-        gap: 9px;
-      }
-
-      .sensor-card {
-        min-height: 125px;
-      }
-
-      .graph-panel {
-        padding: 11px;
-        min-height: 170px;
-      }
-
-      .menu-footer {
-        min-height: 48px;
-      }
-
-      .footer-button {
-        min-height: 40px;
-      }
-    }
-
   `]
 })
 export class LiveSensors {
-
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-
-  /* LIVE CLOCK */
 
   readonly currentTime = signal(new Date());
 
@@ -1319,19 +531,9 @@ export class LiveSensors {
     })
   );
 
-  constructor() {
-    const clock = setInterval(() => {
-      this.currentTime.set(new Date());
-    }, 1000);
+  readonly graphTicks = [100, 75, 50, 25, 0];
 
-    this.destroyRef.onDestroy(() => {
-      clearInterval(clock);
-    });
-  }
-
-  /* SENSOR DEFINITIONS */
-
-  readonly sensors: Sensor[] = [
+  readonly sensors: readonly Sensor[] = [
     {
       name: 'Boiler Temperature',
       icon: '🌡️',
@@ -1358,7 +560,10 @@ export class LiveSensors {
     }
   ];
 
-  /* NAVIGATION */
+  constructor() {
+    const clock = setInterval(() => this.currentTime.set(new Date()), 1000);
+    this.destroyRef.onDestroy(() => clearInterval(clock));
+  }
 
   back(): void {
     void this.router.navigateByUrl('/settings');

@@ -1,4 +1,3 @@
-
 import {
     ChangeDetectionStrategy,
     Component,
@@ -7,20 +6,19 @@ import {
     computed,
     effect,
     inject,
-    signal
+    signal,
+    untracked
 } from '@angular/core';
-
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+
 import { ApiService } from '../../core/api.service';
 import { StoreService } from '../../core/store.service';
 
 interface WifiNetwork {
     ssid: string;
-    security: 'SECURED' | 'OPEN' | string;
+    security: string;
     signal_dbm: number | null;
-    level: 'good' | 'medium' | 'low' | 'disconnected' | string;
+    level: string;
 }
 
 interface CurrentWifi {
@@ -29,25 +27,25 @@ interface CurrentWifi {
     level: string;
 }
 
+interface WifiNotice {
+    success: boolean;
+    title: string;
+    message: string;
+}
+
 @Component({
     selector: 'app-wifi',
     standalone: true,
-    imports: [CommonModule, FormsModule],
     templateUrl: './wifi.html',
     styleUrl: './wifi.css',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WifiScreen implements OnInit {
-
     private readonly api = inject(ApiService);
     private readonly router = inject(Router);
     private readonly destroyRef = inject(DestroyRef);
 
     readonly store = inject(StoreService);
-
-    // =========================================
-    // GEMINI HEADER - LIVE CLOCK WITH SECONDS
-    // =========================================
 
     readonly currentTime = signal(new Date());
 
@@ -69,432 +67,283 @@ export class WifiScreen implements OnInit {
         })
     );
 
-    // =========================================
-    // HEADER WI-FI STATUS
-    // =========================================
-
     readonly wifiLevel = computed(() => {
         const level = this.store.status()?.wifi?.level;
 
-        if (level === 'good') {
-            return 'good';
-        }
-
-        if (level === 'medium') {
-            return 'medium';
-        }
-
-        if (level === 'low') {
-            return 'low';
+        if (level === 'good' || level === 'medium' || level === 'low') {
+            return level;
         }
 
         return 'unknown';
     });
 
-    // =========================================
-    // EXISTING WI-FI STATE
-    // =========================================
-
     readonly networks = signal<WifiNetwork[]>([]);
     readonly currentWifi = signal<CurrentWifi | null>(null);
-
     readonly scanning = signal(false);
-    readonly loading = signal(true);
+    readonly scanCompleted = signal(false);
+    readonly scanError = signal(false);
 
     readonly selectedNetwork = signal<WifiNetwork | null>(null);
+    readonly connectingSsid = signal<string | null>(null);
+    readonly notice = signal<WifiNotice | null>(null);
 
     readonly password = signal('');
     readonly passwordVisible = signal(false);
     readonly keyboardVisible = signal(false);
-
     readonly keyboardShift = signal(false);
     readonly keyboardSymbols = signal(false);
 
-    readonly connectingSsid = signal<string | null>(null);
+    readonly numberKeys = Array.from('1234567890');
+    readonly shortcutKeys = Array.from('@#$%&*-_+=');
 
-    readonly popupMessage = signal('');
+    private readonly letterRows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 
-    readonly popupType =
-        signal<'success' | 'error' | 'info'>('info');
+    private readonly symbolRows = [
+        ['!', '"', "'", ':', ';', '/', '\\', '?', '|', '~'],
+        ['(', ')', '[', ']', '{', '}', '<', '>', '^'],
+        ['`', ',', '.', '@', '#', '$', '&']
+    ];
 
-    readonly resultPopup = signal(false);
+    readonly keyboardRows = computed(() => {
+        if (this.keyboardSymbols()) return this.symbolRows;
 
-    // =========================================
-    // CONSTRUCTOR
-    // =========================================
+        const uppercase = this.keyboardShift();
+
+        return this.letterRows.map(row =>
+            Array.from(uppercase ? row.toUpperCase() : row)
+        );
+    });
+
+    readonly keyboardPasswordText = computed(() => {
+        const value = this.password();
+
+        if (!value) return 'Enter your password';
+        return this.passwordVisible() ? value : '•'.repeat(Array.from(value).length);
+    });
+
+    // Distinguishes a late HTTP failure from a newer connection attempt.
+    private attemptId = 0;
 
     constructor() {
-
-        // LIVE CLOCK
-        // Update the signal every second.
-
-        const timer = setInterval(() => {
-            this.currentTime.set(new Date());
-        }, 1000);
-
-        // Stop the timer when this page is destroyed.
-
-        this.destroyRef.onDestroy(() => {
-            clearInterval(timer);
-        });
-
-        // =====================================
-        // WI-FI CONNECTION RESULT LISTENER
-        // =====================================
+        const timer = setInterval(() => this.currentTime.set(new Date()), 1000);
+        this.destroyRef.onDestroy(() => clearInterval(timer));
 
         effect(() => {
-
             const result = this.store.lastWifiResult();
-            const pendingSsid = this.connectingSsid();
+            const pending = this.connectingSsid();
 
-            if (
-                !result ||
-                !pendingSsid ||
-                result.ssid !== pendingSsid
-            ) {
-                return;
-            }
+            if (pending === null || !result || result.ssid !== pending) return;
 
-            this.connectingSsid.set(null);
-            this.selectedNetwork.set(null);
+            untracked(() => {
+                this.connectingSsid.set(null);
+                this.cancelPasswordPopup();
 
-            this.keyboardVisible.set(false);
-            this.password.set('');
+                if (result.ok) {
+                    this.notice.set({
+                        success: true,
+                        title: 'Connection Successful',
+                        message: `Connected to ${result.ssid}.`
+                    });
 
-            if (result.ok) {
-
-                this.popupType.set('success');
-
-                this.popupMessage.set(
-                    `Connected successfully to ${result.ssid}`
-                );
-
-                void this.loadNetworks();
-
-            } else {
-
-                this.popupType.set('error');
-
-                this.popupMessage.set(
-                    `Could not connect to ${result.ssid}. Please check the password or network.`
-                );
-            }
-
-            this.resultPopup.set(true);
+                    // Refresh the list without replacing the connection result.
+                    void this.scanNetworks(false);
+                } else {
+                    this.notice.set({
+                        success: false,
+                        title: 'Connection Failed',
+                        message: `Could not connect to ${result.ssid}. Check the password or network and try again.`
+                    });
+                }
+            });
         });
     }
-
-    // =========================================
-    // HEADER NAVIGATION
-    // =========================================
-
-    openWifi(): void {
-        void this.router.navigate(['/wifi']);
-    }
-
-    openSettings(): void {
-        void this.router.navigate(['/pin/settings']);
-    }
-
-    openMaintenance(): void {
-        void this.router.navigate([
-            '/settings/maintenance'
-        ]);
-    }
-
-    // =========================================
-    // INITIALIZATION
-    // =========================================
 
     ngOnInit(): void {
         void this.loadNetworks();
     }
 
-    // =========================================
-    // LOAD WI-FI NETWORKS
-    // =========================================
+    loadNetworks(): Promise<void> {
+        return this.scanNetworks(true);
+    }
 
-    async loadNetworks(): Promise<void> {
+    private async scanNetworks(showErrorPopup: boolean): Promise<void> {
+        if (this.scanning() || this.connectingSsid() !== null) return;
 
         this.scanning.set(true);
-        this.loading.set(true);
+        this.scanError.set(false);
 
         try {
+            const response = await this.api.wifiNetworks();
+            if (this.destroyRef.destroyed) return;
 
-            const response =
-                await this.api.wifiNetworks();
+            this.networks.set(response?.networks ?? []);
+            this.currentWifi.set(response?.current ?? null);
+            this.scanCompleted.set(true);
+        } catch {
+            if (this.destroyRef.destroyed) return;
 
-            this.networks.set(
-                response?.networks ?? []
-            );
+            this.scanError.set(true);
 
-            this.currentWifi.set(
-                response?.current ?? null
-            );
-
-        } catch (error) {
-
-            console.error(
-                'Wi-Fi scan failed:',
-                error
-            );
-
-            this.popupType.set('error');
-
-            this.popupMessage.set(
-                'Unable to scan Wi-Fi networks. Check the connection to the machine.'
-            );
-
-            this.resultPopup.set(true);
-
+            if (showErrorPopup) {
+                this.notice.set({
+                    success: false,
+                    title: 'Wi-Fi Scan Failed',
+                    message: 'Could not scan nearby networks. Check the connection to the machine and try again.'
+                });
+            }
         } finally {
-
-            this.scanning.set(false);
-            this.loading.set(false);
+            if (!this.destroyRef.destroyed) this.scanning.set(false);
         }
     }
 
-    // =========================================
-    // SELECT NETWORK
-    // =========================================
-
     selectNetwork(network: WifiNetwork): void {
+        if (this.scanning() || this.connectingSsid() !== null ||
+            this.isConnectedNetwork(network.ssid)) {
+            return;
+        }
 
-        if (this.connectingSsid()) {
+        this.cancelPasswordPopup();
+        this.notice.set(null);
+
+        if (network.security === 'OPEN') {
+            void this.startConnection(network, null);
             return;
         }
 
         this.selectedNetwork.set(network);
-
-        this.password.set('');
-        this.passwordVisible.set(false);
-        this.keyboardVisible.set(false);
-
-        this.keyboardShift.set(false);
-        this.keyboardSymbols.set(false);
-
-        // Open network: password not required.
-
-        if (network.security === 'OPEN') {
-
-            void this.startConnection(
-                network,
-                null
-            );
-        }
     }
-
-    // =========================================
-    // CONNECT PROTECTED NETWORK
-    // =========================================
 
     async connectProtectedNetwork(): Promise<void> {
-
         const network = this.selectedNetwork();
+        const password = this.password();
 
-        if (!network) {
-            return;
-        }
+        if (!network || !password || this.connectingSsid() !== null) return;
 
-        if (!this.password()) {
-
-            this.popupType.set('error');
-
-            this.popupMessage.set(
-                'Please enter the Wi-Fi password.'
-            );
-
-            this.resultPopup.set(true);
-
-            return;
-        }
-
-        this.keyboardVisible.set(false);
-
-        await this.startConnection(
-            network,
-            this.password()
-        );
+        // Spaces are valid password characters. Submit the exact input.
+        await this.startConnection(network, password);
     }
-
-    // =========================================
-    // START WI-FI CONNECTION
-    // =========================================
 
     private async startConnection(
         network: WifiNetwork,
         password: string | null
     ): Promise<void> {
+        if (this.connectingSsid() !== null) return;
 
-        if (this.connectingSsid()) {
-            return;
-        }
-
-        // Clear the previous connection result.
+        const attempt = ++this.attemptId;
 
         this.store.lastWifiResult.set(null);
-
+        this.notice.set(null);
+        this.keyboardVisible.set(false);
+        this.passwordVisible.set(false);
         this.connectingSsid.set(network.ssid);
 
-        this.keyboardVisible.set(false);
-        this.resultPopup.set(false);
-
         try {
-
-            await this.api.wifiConnect(
-                network.ssid,
-                password
-            );
-
-        } catch (error) {
-
-            console.error(
-                'Wi-Fi connection request failed:',
-                error
-            );
+            // The store receives the final connection result from the backend.
+            await this.api.wifiConnect(network.ssid, password);
+        } catch {
+            if (this.destroyRef.destroyed || attempt !== this.attemptId ||
+                this.connectingSsid() !== network.ssid) {
+                return;
+            }
 
             this.connectingSsid.set(null);
-
-            this.popupType.set('error');
-
-            this.popupMessage.set(
-                `Could not start the connection to ${network.ssid}.`
-            );
-
-            this.resultPopup.set(true);
+            this.notice.set({
+                success: false,
+                title: 'Connection Request Failed',
+                message: `Could not start the connection to ${network.ssid}.`
+            });
         }
     }
 
-    // =========================================
-    // PASSWORD POPUP
-    // =========================================
-
     cancelPasswordPopup(): void {
-
         this.selectedNetwork.set(null);
-
         this.password.set('');
+        this.passwordVisible.set(false);
+        this.keyboardVisible.set(false);
+        this.keyboardShift.set(false);
+        this.keyboardSymbols.set(false);
+    }
+
+    closeResultPopup(): void {
+        this.notice.set(null);
+    }
+
+    openKeyboard(): void {
+        if (this.selectedNetwork() && this.connectingSsid() === null) {
+            this.keyboardVisible.set(true);
+        }
+    }
+
+    closeKeyboard(): void {
         this.keyboardVisible.set(false);
     }
 
-    // =========================================
-    // RESULT POPUP
-    // =========================================
-
-    closeResultPopup(): void {
-
-        this.resultPopup.set(false);
+    togglePasswordVisibility(): void {
+        this.passwordVisible.update(visible => !visible);
     }
-
-    // =========================================
-    // ON-SCREEN KEYBOARD
-    // =========================================
 
     addKey(key: string): void {
+        switch (key) {
+            case 'BACKSPACE':
+                this.password.update(value => Array.from(value).slice(0, -1).join(''));
+                return;
 
-        if (key === 'BACKSPACE') {
+            case 'SPACE':
+                this.password.update(value => value + ' ');
+                return;
 
-            this.password.update(
-                value => value.slice(0, -1)
-            );
+            case 'SHIFT':
+                this.keyboardShift.update(enabled => !enabled);
+                return;
 
-            return;
-        }
+            case 'SYMBOLS':
+                this.keyboardSymbols.update(enabled => !enabled);
+                return;
 
-        if (key === 'SPACE') {
-
-            this.password.update(
-                value => value + ' '
-            );
-
-            return;
-        }
-
-        if (key === 'DONE') {
-
-            this.keyboardVisible.set(false);
-
-            return;
-        }
-
-        if (key === 'SHIFT') {
-
-            this.keyboardShift.update(
-                value => !value
-            );
-
-            return;
-        }
-
-        if (key === 'SYMBOLS') {
-
-            this.keyboardSymbols.update(
-                value => !value
-            );
-
-            return;
-        }
-
-        this.password.update(
-            value => value + key
-        );
-    }
-
-    // =========================================
-    // SIGNAL DISPLAY
-    // =========================================
-
-    signalClass(
-        level: string | null | undefined
-    ): string {
-
-        switch (level) {
-
-            case 'good':
-                return 'signal-good';
-
-            case 'medium':
-                return 'signal-medium';
-
-            case 'low':
-                return 'signal-low';
+            case 'DONE':
+                this.closeKeyboard();
+                return;
 
             default:
-                return 'signal-off';
+                this.password.update(value => value + key);
         }
     }
 
-    signalText(
-        level: string | null | undefined
-    ): string {
-
+    signalClass(level: string | null | undefined): string {
         switch (level) {
+            case 'good': return 'signal-good';
+            case 'medium': return 'signal-medium';
+            case 'low': return 'signal-low';
+            default: return 'signal-off';
+        }
+    }
 
-            case 'good':
-                return 'Excellent';
-
-            case 'medium':
-                return 'Good';
-
-            case 'low':
-                return 'Weak';
-
-            default:
-                return 'Unavailable';
+    signalText(level: string | null | undefined): string {
+        switch (level) {
+            case 'good': return 'Excellent';
+            case 'medium': return 'Good';
+            case 'low': return 'Weak';
+            default: return 'Unavailable';
         }
     }
 
     isConnectedNetwork(ssid: string): boolean {
-
         return this.currentWifi()?.ssid === ssid;
     }
 
-    // =========================================
-    // BACK TO HOME
-    // =========================================
+    openWifi(): void {
+        void this.router.navigateByUrl('/wifi');
+    }
+
+    openSettings(): void {
+        void this.router.navigateByUrl('/pin/settings');
+    }
+
+    openMaintenance(): void {
+        void this.router.navigateByUrl('/settings/maintenance');
+    }
 
     goBack(): void {
-
-        void this.router.navigate(['/']);
+        void this.router.navigateByUrl('/');
     }
 }

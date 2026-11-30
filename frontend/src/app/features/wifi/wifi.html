@@ -1,10 +1,9 @@
 <div class="wifi-page">
-
-    <!-- GEMINI GLOBAL HEADER -->
-    <header class="gemini-header">
+    <!-- Keep the page behind the active dialog out of keyboard navigation. -->
+    <header class="gemini-header" [attr.inert]="selectedNetwork() || connectingSsid() || notice() ? '' : null">
 
         <div class="gemini-brand">
-            <div class="gemini-brand-icon">☕</div>
+            <div class="gemini-brand-icon" aria-hidden="true">☕</div>
             <div class="gemini-brand-details">
                 <h1>GEMINI</h1>
                 <span>AUTOMATIC COFFEE MACHINE</span>
@@ -17,241 +16,344 @@
         </div>
 
         <div class="gemini-header-right">
-
             <div class="gemini-machine-status" [class.status-online]="store.controllerOnline()"
                 [class.status-offline]="!store.controllerOnline()">
-                <span class="gemini-status-dot"></span>
+                <span class="gemini-status-dot" aria-hidden="true"></span>
                 {{ store.controllerOnline() ? 'CONNECTED' : 'DISCONNECTED' }}
             </div>
 
-            <button class="gemini-wifi-button" [class.wifi-good]="wifiLevel() === 'good'"
-                [class.wifi-medium]="wifiLevel() === 'medium'" [class.wifi-low]="wifiLevel() === 'low'"
-                [class.wifi-unknown]="wifiLevel() === 'unknown'" type="button" (click)="openWifi()">
+            <button class="gemini-wifi-button" type="button" aria-label="Wi-Fi settings"
+                [class.wifi-good]="wifiLevel() === 'good'" [class.wifi-medium]="wifiLevel() === 'medium'"
+                [class.wifi-low]="wifiLevel() === 'low'" [class.wifi-unknown]="wifiLevel() === 'unknown'"
+                (click)="openWifi()">
 
-                <svg class="gemini-wifi-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
-                    aria-hidden="true">
-                    <path d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" />
-                    <path d="M5.5 12C9 8.8 15 8.8 18.5 12" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" />
-                    <path d="M9 15.5C10.7 14 13.3 14 15 15.5" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" />
+                <svg class="gemini-wifi-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5" />
+                        <path d="M5.5 12C9 8.8 15 8.8 18.5 12" />
+                        <path d="M9 15.5C10.7 14 13.3 14 15 15.5" />
+                    </g>
                     <circle cx="12" cy="19" r="1.5" fill="currentColor" />
                 </svg>
 
                 <span class="gemini-wifi-details">
                     <strong>WI-FI</strong>
                     <small>
-                        {{
-                        wifiLevel() === 'good' ? 'Excellent' :
-                        wifiLevel() === 'medium' ? 'Average' :
-                        wifiLevel() === 'low' ? 'Weak' : 'No Signal'
-                        }}
+                        {{ wifiLevel() === 'medium' ? 'Average' :
+                        wifiLevel() === 'unknown' ? 'No Signal' : signalText(wifiLevel()) }}
                     </small>
                 </span>
 
-                <span class="gemini-wifi-indicator"></span>
+                <span class="gemini-wifi-indicator" aria-hidden="true"></span>
             </button>
 
             <button class="gemini-header-button" type="button" (click)="openSettings()">
-                <span class="gemini-button-icon">⚙</span>
+                <span class="gemini-button-icon" aria-hidden="true">⚙</span>
                 <span>Settings</span>
             </button>
 
             <button class="gemini-maintenance-button" type="button" (click)="openMaintenance()">
-                <span class="gemini-maintenance-icon">🛠</span>
+                <span class="gemini-maintenance-icon" aria-hidden="true">🛠</span>
                 <span>
                     <strong>MAINTENANCE</strong>
                     <small>Operator access</small>
                 </span>
             </button>
-
         </div>
     </header>
 
-    <!-- WI-FI PAGE HEADER -->
-    <header class="wifi-header">
+    <header class="wifi-header" [attr.inert]="selectedNetwork() || connectingSsid() || notice() ? '' : null">
+
         <div class="header-title">
             <div class="wifi-title-icon">
-                <img src="/assets/wifi-icon.png" alt="WiFi Icon">
+                <img src="/assets/wifi-icon.png" alt="">
             </div>
+
             <div>
                 <h1>Wi-Fi Connection</h1>
-                <p>Manage your machine's wireless network</p>
+                <p>Manage your machine’s wireless network.</p>
             </div>
         </div>
 
-        <button class="back-button" type="button" (click)="goBack()">
-            ← Back
-        </button>
+        <button class="back-button" type="button" (click)="goBack()">← Back</button>
     </header>
 
-    <main class="wifi-content">
+    <main class="wifi-content" [attr.inert]="selectedNetwork() || connectingSsid() || notice() ? '' : null">
 
-        <section class="current-card">
+        <section class="current-card" aria-labelledby="current-network-title">
             <div class="section-heading">
                 <div>
                     <span class="eyebrow">CURRENT CONNECTION</span>
-                    <h2>Connected Network</h2>
+                    <h2 id="current-network-title">Connected Network</h2>
                 </div>
 
+                @if (scanCompleted()) {
                 <span class="connection-badge" [class.offline]="!currentWifi()?.ssid">
-                    <span class="status-dot"></span>
+                    <span class="status-dot" aria-hidden="true"></span>
                     {{ currentWifi()?.ssid ? 'Connected' : 'Disconnected' }}
                 </span>
+                }
             </div>
 
             @if (currentWifi()?.ssid; as ssid) {
             <div class="current-network">
-                <div class="network-icon large">⌁</div>
+                <div class="network-icon large" aria-hidden="true">⌁</div>
 
                 <div class="network-info">
                     <strong>{{ ssid }}</strong>
-                    <span>Machine is connected to this network</span>
+                    <span>Current machine network</span>
                 </div>
 
                 <div class="network-strength">
-                    <div class="signal-bars" [ngClass]="signalClass(currentWifi()?.level)">
+                    <div class="signal-bars" [class]="signalClass(currentWifi()?.level)" aria-hidden="true">
                         <i></i><i></i><i></i><i></i>
                     </div>
 
                     <strong>{{ signalText(currentWifi()?.level) }}</strong>
 
-                    @if (currentWifi()?.signal_dbm !== null &&
-                    currentWifi()?.signal_dbm !== undefined) {
+                    @if (currentWifi()?.signal_dbm != null) {
                     <small>{{ currentWifi()?.signal_dbm }} dBm</small>
                     }
                 </div>
             </div>
             } @else {
             <div class="no-connection">
+                @if (scanCompleted()) {
                 <strong>No Wi-Fi connected</strong>
-                <span>Choose an available network below.</span>
+                <span>Choose a network from Available Networks.</span>
+                } @else if (scanning()) {
+                <strong>Checking connection…</strong>
+                } @else {
+                <strong>Connection status unavailable</strong>
+                <span>Scan again to check the current connection.</span>
+                }
             </div>
             }
         </section>
 
-        <section class="available-card">
-
+        <section class="available-card" aria-labelledby="available-networks-title">
             <div class="available-heading">
                 <div>
                     <span class="eyebrow">WIRELESS NETWORKS</span>
-                    <h2>Available Networks</h2>
+                    <h2 id="available-networks-title">Available Networks</h2>
                     <p>Select a network to connect your machine.</p>
                 </div>
 
-                <button class="scan-button" type="button" [disabled]="scanning() || !!connectingSsid()"
+                <button class="scan-button" type="button" [disabled]="scanning() || connectingSsid() !== null"
                     (click)="loadNetworks()">
-                    <span [class.spinning]="scanning()">⟳</span>
-                    {{ scanning() ? 'Scanning...' : 'Scan Networks' }}
+                    <span [class.spinning]="scanning()" aria-hidden="true">⟳</span>
+                    {{ scanning() ? 'Scanning…' : 'Scan Networks' }}
                 </button>
             </div>
 
-            @if (loading()) {
+            @if (scanning()) {
+            <div class="empty-state" role="status">
+                <div class="loader" aria-hidden="true"></div>
+                <strong>Searching for networks…</strong>
+            </div>
+            } @else if (scanError()) {
             <div class="empty-state">
-                <div class="loader"></div>
-                <strong>Searching for networks...</strong>
-                <span>Please wait while nearby Wi-Fi networks are scanned.</span>
+                <strong>Could not refresh the network list</strong>
+                <button class="retry-button" type="button" (click)="loadNetworks()">
+                    Try Again
+                </button>
             </div>
             } @else if (networks().length === 0) {
             <div class="empty-state">
                 <strong>No networks found</strong>
-                <span>Try scanning again or check the machine's Wi-Fi adapter.</span>
+                <span>Scan again or check the machine’s Wi-Fi adapter.</span>
                 <button class="retry-button" type="button" (click)="loadNetworks()">
                     Try Again
                 </button>
             </div>
             } @else {
             <div class="network-list">
-
-                @for (network of networks(); track network.ssid) {
+                @for (network of networks(); track network) {
                 <div class="network-row" [class.network-connected]="isConnectedNetwork(network.ssid)"
                     [class.network-pending]="connectingSsid() === network.ssid">
 
-                    <div class="network-icon">⌁</div>
+                    <div class="network-icon" aria-hidden="true">⌁</div>
 
                     <div class="network-info">
                         <strong>{{ network.ssid }}</strong>
-
                         <span>
                             {{ network.security === 'OPEN' ? 'Open Network' : 'Protected Network' }}
-
-                            @if (isConnectedNetwork(network.ssid)) {
-                            <span class="connected-label">• Connected</span>
-                            }
                         </span>
                     </div>
 
                     <div class="network-strength">
-                        <div class="signal-bars" [ngClass]="signalClass(network.level)">
+                        <div class="signal-bars" [class]="signalClass(network.level)" aria-hidden="true">
                             <i></i><i></i><i></i><i></i>
                         </div>
-
                         <small>{{ signalText(network.level) }}</small>
-
-                        @if (network.signal_dbm !== null &&
-                        network.signal_dbm !== undefined) {
+                        @if (network.signal_dbm != null) {
                         <small>{{ network.signal_dbm }} dBm</small>
                         }
                     </div>
 
                     <div class="network-action">
                         @if (connectingSsid() === network.ssid) {
-                        <button class="connect-button" disabled>
-                            Connecting...
+                        <button type="button" class="connect-button" disabled>
+                            Connecting…
                         </button>
                         } @else if (isConnectedNetwork(network.ssid)) {
                         <span class="connected-action">Connected</span>
                         } @else {
-                        <button class="connect-button" type="button" [disabled]="!!connectingSsid()"
-                            (click)="selectNetwork(network)">
+                        <button class="connect-button" type="button" [attr.aria-label]="'Connect to ' + network.ssid"
+                            [disabled]="connectingSsid() !== null" (click)="selectNetwork(network)">
                             Connect
                         </button>
                         }
                     </div>
-
                 </div>
                 }
-
             </div>
             }
-
         </section>
-
     </main>
 
     <footer class="wifi-footer">
-        <span class="footer-indicator"></span>
-        Gemini Automatic-Coffee Machine
+        <span class="footer-indicator" aria-hidden="true"></span>
+        GEMINI AUTOMATIC COFFEE MACHINE
         <span class="footer-right">Wi-Fi Settings</span>
     </footer>
 
-    <!-- PASSWORD HOLDER -->
-    @if (selectedNetwork() && !keyboardVisible()) {
+    @if (notice(); as result) {
+    <div class="modal-backdrop" (click)="closeResultPopup()">
+        <section class="result-modal" role="dialog" aria-modal="true" aria-labelledby="wifi-result-title"
+            (click)="$event.stopPropagation()">
+
+            <div class="result-icon" [class.result-success]="result.success" [class.result-error]="!result.success"
+                aria-hidden="true">
+                {{ result.success ? '✓' : '!' }}
+            </div>
+
+            <h2 id="wifi-result-title">{{ result.title }}</h2>
+            <p>{{ result.message }}</p>
+
+            <button class="modal-connect-button" type="button" (click)="closeResultPopup()">
+                OK
+            </button>
+        </section>
+    </div>
+
+    } @else if (connectingSsid(); as ssid) {
+    <div class="modal-backdrop">
+        <section class="result-modal" role="dialog" aria-modal="true" aria-labelledby="wifi-connecting-title">
+            <div class="loader" aria-hidden="true"></div>
+            <h2 id="wifi-connecting-title">Connecting to Wi-Fi</h2>
+            <p role="status">Connecting to <strong>{{ ssid }}</strong>…</p>
+        </section>
+    </div>
+
+    } @else if (selectedNetwork(); as network) {
+    @if (keyboardVisible()) {
+    <section class="keyboard-screen" role="dialog" aria-modal="true" aria-label="Wi-Fi password keyboard">
+
+        <div class="keyboard-topbar">
+            <div>
+                <span class="eyebrow">WI-FI PASSWORD</span>
+                <h2>{{ network.ssid }}</h2>
+            </div>
+
+            <button class="keyboard-close" type="button" aria-label="Close keyboard" (click)="closeKeyboard()">
+                ×
+            </button>
+        </div>
+
+        <div class="keyboard-password-holder">
+            <span class="password-label">Password</span>
+            <div class="keyboard-password-value">{{ keyboardPasswordText() }}</div>
+
+            <button class="visibility-button" type="button" [attr.aria-pressed]="passwordVisible()"
+                (click)="togglePasswordVisibility()">
+                {{ passwordVisible() ? 'Hide' : 'Show' }}
+            </button>
+        </div>
+
+        <div class="keyboard-layout">
+            <div class="key-row number-row">
+                @for (key of numberKeys; track key) {
+                <button class="key" type="button" (click)="addKey(key)">{{ key }}</button>
+                }
+            </div>
+
+            @for (row of keyboardRows(); track $index; let last = $last) {
+            <div class="key-row">
+                @for (key of row; track key) {
+                <button class="key" type="button" (click)="addKey(key)">{{ key }}</button>
+                }
+                @if (last) {
+                <button class="key key-special" type="button" aria-label="Backspace" (click)="addKey('BACKSPACE')">
+                    ⌫
+                </button>
+                }
+            </div>
+            }
+
+            <div class="key-row symbol-row">
+                @for (key of shortcutKeys; track key) {
+                <button class="key" type="button" (click)="addKey(key)">{{ key }}</button>
+                }
+            </div>
+
+            <div class="key-row keyboard-bottom">
+                <button class="key key-special" type="button" [disabled]="keyboardSymbols()"
+                    [attr.aria-pressed]="keyboardShift()" (click)="addKey('SHIFT')">
+                    ⇧ Shift
+                </button>
+
+                <button class="key key-special" type="button" [attr.aria-pressed]="keyboardSymbols()"
+                    (click)="addKey('SYMBOLS')">
+                    {{ keyboardSymbols() ? 'ABC' : '#+=' }}
+                </button>
+
+                <button class="key key-space" type="button" (click)="addKey('SPACE')">
+                    Space
+                </button>
+                <button class="key" type="button" (click)="addKey('.')">.</button>
+                <button class="key key-done" type="button" (click)="closeKeyboard()">Done</button>
+            </div>
+        </div>
+
+        <div class="keyboard-footer">
+            <button class="keyboard-cancel" type="button" (click)="cancelPasswordPopup()">
+                Cancel
+            </button>
+            <button class="keyboard-connect" type="button" [disabled]="!password()" (click)="connectProtectedNetwork()">
+                Connect to Network
+            </button>
+        </div>
+    </section>
+
+    } @else {
     <div class="modal-backdrop" (click)="cancelPasswordPopup()">
-        <section class="password-modal" (click)="$event.stopPropagation()">
+        <section class="password-modal" role="dialog" aria-modal="true" aria-labelledby="wifi-password-title"
+            (click)="$event.stopPropagation()">
 
-            <button class="modal-close" type="button" (click)="cancelPasswordPopup()">×</button>
+            <button class="modal-close" type="button" aria-label="Close password dialog"
+                (click)="cancelPasswordPopup()">
+                ×
+            </button>
 
-            <div class="modal-icon">⌑</div>
+            <div class="modal-icon" aria-hidden="true">⌑</div>
             <span class="eyebrow">SECURED NETWORK</span>
-            <h2>Connect to Wi-Fi</h2>
-
-            <p class="selected-ssid">{{ selectedNetwork()?.ssid }}</p>
+            <h2 id="wifi-password-title">Connect to Wi-Fi</h2>
+            <p class="selected-ssid">{{ network.ssid }}</p>
 
             <label for="wifiPassword">Network Password</label>
-
             <div class="password-input-wrap">
-                <input id="wifiPassword" [type]="passwordVisible() ? 'text' : 'password'" [ngModel]="password()"
-                    (ngModelChange)="password.set($event)" placeholder="Tap here to enter password" readonly
-                    (click)="keyboardVisible.set(true)" />
+                <input id="wifiPassword" [type]="passwordVisible() ? 'text' : 'password'" [value]="password()"
+                    placeholder="Tap to enter password" readonly (click)="openKeyboard()"
+                    (keydown.enter)="openKeyboard()">
 
-                <button type="button" class="visibility-button" (click)="passwordVisible.update(v => !v)">
+                <button class="visibility-button" type="button" [attr.aria-pressed]="passwordVisible()"
+                    (click)="togglePasswordVisibility()">
                     {{ passwordVisible() ? 'Hide' : 'Show' }}
                 </button>
             </div>
 
-            <button class="open-keyboard-button" type="button" (click)="keyboardVisible.set(true)">
+            <button class="open-keyboard-button" type="button" (click)="openKeyboard()">
                 Open On-screen Keyboard
             </button>
 
@@ -259,139 +361,13 @@
                 <button class="cancel-button" type="button" (click)="cancelPasswordPopup()">
                     Cancel
                 </button>
-
                 <button class="modal-connect-button" type="button" [disabled]="!password()"
                     (click)="connectProtectedNetwork()">
                     Connect
                 </button>
             </div>
-
         </section>
     </div>
     }
-
-    <!-- FULL-SCREEN TOUCH KEYBOARD -->
-    @if (keyboardVisible() && selectedNetwork()) {
-    <div class="keyboard-screen">
-
-        <div class="keyboard-topbar">
-            <div>
-                <span class="eyebrow">WI-FI PASSWORD</span>
-                <h2>{{ selectedNetwork()?.ssid }}</h2>
-            </div>
-
-            <button class="keyboard-close" type="button" (click)="keyboardVisible.set(false)">×</button>
-        </div>
-
-        <div class="keyboard-password-holder">
-            <span class="password-label">Password</span>
-
-            <div class="keyboard-password-value">
-                {{ passwordVisible() ? (password() || 'Enter your password') :
-                (password() ? '•'.repeat(password().length) : 'Enter your password') }}
-            </div>
-
-            <button type="button" class="visibility-button" (click)="passwordVisible.update(v => !v)">
-                {{ passwordVisible() ? 'Hide' : 'Show' }}
-            </button>
-        </div>
-
-        <div class="keyboard-layout">
-
-            <div class="key-row number-row">
-                @for (key of ['1','2','3','4','5','6','7','8','9','0']; track key) {
-                <button type="button" class="key" (click)="addKey(key)">
-                    {{ key }}
-                </button>
-                }
-            </div>
-
-            <div class="key-row">
-                @for (key of ['q','w','e','r','t','y','u','i','o','p']; track key) {
-                <button type="button" class="key" (click)="addKey(key)">
-                    {{ key }}
-                </button>
-                }
-            </div>
-
-            <div class="key-row">
-                @for (key of ['a','s','d','f','g','h','j','k','l']; track key) {
-                <button type="button" class="key" (click)="addKey(key)">
-                    {{ key }}
-                </button>
-                }
-            </div>
-
-            <div class="key-row">
-                @for (key of ['z','x','c','v','b','n','m']; track key) {
-                <button type="button" class="key" (click)="addKey(key)">
-                    {{ key }}
-                </button>
-                }
-
-                <button type="button" class="key key-special" (click)="addKey('BACKSPACE')">⌫</button>
-            </div>
-
-            <div class="key-row symbol-row">
-                @for (key of ['@','#','$','%','&','*','-','_','+','=']; track key) {
-                <button type="button" class="key" (click)="addKey(key)">
-                    {{ key }}
-                </button>
-                }
-            </div>
-
-            <div class="key-row keyboard-bottom">
-                <button type="button" class="key key-special" (click)="addKey('SPACE')">Space</button>
-
-                <button type="button" class="key key-special" (click)="addKey('.')">.</button>
-
-                <button type="button" class="key key-done" (click)="keyboardVisible.set(false)">Done</button>
-            </div>
-
-        </div>
-
-        <div class="keyboard-footer">
-            <button class="keyboard-cancel" type="button" (click)="cancelPasswordPopup()">Cancel</button>
-
-            <button class="keyboard-connect" type="button" [disabled]="!password()" (click)="connectProtectedNetwork()">
-                Connect to Network
-            </button>
-        </div>
-
-    </div>
     }
-
-    <!-- CONNECTING POPUP -->
-    @if (connectingSsid()) {
-    <div class="modal-backdrop">
-        <section class="result-modal">
-            <div class="loader"></div>
-            <h2>Connecting to Wi-Fi</h2>
-            <p>Connecting to <strong>{{ connectingSsid() }}</strong></p>
-            <span>Please wait. This may take a few seconds.</span>
-        </section>
-    </div>
-    }
-
-    <!-- RESULT POPUP -->
-    @if (resultPopup()) {
-    <div class="modal-backdrop" (click)="closeResultPopup()">
-        <section class="result-modal" (click)="$event.stopPropagation()">
-
-            <div class="result-icon" [class.result-success]="popupType() === 'success'"
-                [class.result-error]="popupType() === 'error'">
-                {{ popupType() === 'success' ? '✓' : '!' }}
-            </div>
-
-            <h2>
-                {{ popupType() === 'success' ? 'Connection Successful' : 'Connection Failed' }}
-            </h2>
-
-            <p>{{ popupMessage() }}</p>
-
-            <button class="modal-connect-button" type="button" (click)="closeResultPopup()">OK</button>
-        </section>
-    </div>
-    }
-
 </div>

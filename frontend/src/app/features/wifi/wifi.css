@@ -1,850 +1,554 @@
-/* =========================================================
-   GEMINI AUTOMATIC COFFEE MACHINE
-   WI-FI CONNECTION SCREEN
-   MADRAS COFFEE GLASS THEME
-   COMPLETE CSS - 1024 x 600 KIOSK
-========================================================= */
-
-/* =========================================================
-   ROOT
-========================================================= */
+/* GEMINI Wi-Fi • 1024 × 600 touchscreen */
 
 :host {
-    display: block;
     position: fixed;
     inset: 0;
-
-    width: 100vw;
-    height: 100dvh;
-
-    min-width: 0;
-    min-height: 0;
+    display: block;
     overflow: hidden;
+    color-scheme: light;
 
-    --coffee-dark: #29170f;
-    --coffee-deep: #1b100b;
-    --coffee-medium: #543322;
-    --coffee-light: #805638;
-    --coffee-orange: #d58b4d;
-    --coffee-gold: #e4a66c;
+    --ink: #20242a;
+    --muted: #46515c;
+    --brand: #38251c;
+    --surface: #fff;
+    --soft: #f5f7f8;
+    --edge: #828c96;
+    --line: #c8cfd5;
+    --green: #175e39;
+    --red: #982e32;
+    --amber: #805000;
+    --focus: #2565a0;
+    --raised:
+        0 2px 0 #68727d,
+        0 4px 7px rgba(28, 38, 48, .24);
 
-    --cream: #fff8ef;
-    --cream-soft: #f4e8d9;
-    --cream-muted: #d8bda5;
-    --muted: #dfc3a9;
-
-    --green: #55d68b;
-    --red: #ff5b50;
-    --amber: #ffad45;
-
-    --card-bg: rgba(101, 60, 38, .62);
-    --card-border: rgba(228, 166, 108, .43);
+    background: var(--surface);
+    color: var(--ink);
+    font: 14px/1.4 "Segoe UI", Arial, sans-serif;
 }
 
-.wifi-page,
-.wifi-page *,
-.wifi-page *::before,
-.wifi-page *::after,
-.keyboard-screen,
-.keyboard-screen *,
-.keyboard-screen *::before,
-.keyboard-screen *::after {
+*,
+*::before,
+*::after {
     box-sizing: border-box;
 }
 
+h1,
+h2,
+p {
+    margin: 0;
+}
+
+h1,
+h2 {
+    color: var(--ink);
+    font-weight: 800;
+    line-height: 1.18;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+.gemini-header,
+.current-card,
+.available-card,
+.current-network,
+.network-row,
+.password-modal,
+.result-modal,
+.password-input-wrap,
+.keyboard-password-holder,
 button {
-    font-family: inherit;
+    border: 2px solid var(--edge);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--raised);
+}
+
+button {
+    min-width: 60px;
+    min-height: 60px;
+    padding: 8px 14px;
+    appearance: none;
+    font-weight: 750;
+    line-height: 1.2;
     cursor: pointer;
     touch-action: manipulation;
 }
 
-button:disabled {
-    opacity: .45;
-    cursor: not-allowed;
+@media (hover: hover) {
+    button:hover:not(:disabled) {
+        border-color: #616d78;
+        background: var(--soft);
+    }
 }
 
 button:active:not(:disabled) {
-    transform: scale(.97);
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 #68727d;
+}
+
+button:disabled {
+    border-color: #adb5bd;
+    background: var(--soft);
+    color: #59636d;
+    box-shadow: none;
+    cursor: not-allowed;
 }
 
 button:focus-visible,
 input:focus-visible {
-    outline: 2px solid #ffd09f;
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
 }
 
-/* =========================================================
-   MAIN PAGE
-========================================================= */
+/* Main screen */
 
 .wifi-page {
-    position: relative;
-    isolation: isolate;
-
-    width: 100%;
-    height: 100%;
-
-    min-width: 0;
-    min-height: 0;
-
-    margin: 0;
-    padding: 9px 12px 8px;
-
     display: flex;
     flex-direction: column;
     gap: 9px;
-
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 9px 12px 8px;
     overflow: hidden;
-
-    background: #21150f;
-    color: var(--cream);
-
-    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--surface);
+    color: var(--ink);
 }
 
-/* COFFEE PHOTOGRAPH */
-
-.wifi-page::before {
-    content: "";
-
-    position: absolute;
-    inset: -15px;
-    z-index: 0;
-
-    background-image:
-        url('/assets/Coffe_Machine-BG.png');
-
-    background-position: center;
-    background-size: cover;
-    background-repeat: no-repeat;
-
-    filter: blur(2px);
-    transform: scale(1.025);
-
-    pointer-events: none;
-}
-
-/* DARK COFFEE OVERLAY */
-
-.wifi-page::after {
-    content: "";
-
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-
-    background: linear-gradient(120deg,
-            rgba(25, 14, 9, .45),
-            rgba(36, 19, 11, .34) 48%,
-            rgba(25, 14, 9, .53));
-
-    pointer-events: none;
-}
-
-/* NORMAL PAGE ELEMENTS ABOVE PHOTO
-   IMPORTANT: DO NOT OVERRIDE MODAL POSITION */
-
-.wifi-page> :not(.modal-backdrop):not(.keyboard-screen) {
-    position: relative;
-    z-index: 1;
-}
-
-/* =========================================================
-   GLOBAL GEMINI HEADER
-========================================================= */
+/* Equal outer columns keep the clock at the screen midpoint. */
 
 .gemini-header {
-    position: relative;
-
-    width: 100%;
-    height: 56px;
-    min-height: 56px;
-    flex: 0 0 56px;
-
+    flex: none;
     display: grid;
-
-    grid-template-columns:
-        minmax(0, 1fr) auto minmax(0, 1fr);
-
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    gap: 7px;
-
-    padding: 5px 9px;
-
-    border: 1px solid rgba(228, 166, 108, .53);
-    border-radius: 12px;
-
-    background: linear-gradient(110deg,
-            rgba(96, 57, 35, .56),
-            rgba(37, 22, 14, .47));
-
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
-
-    box-shadow:
-        0 4px 18px rgba(0, 0, 0, .25),
-        inset 0 1px 0 rgba(255, 255, 255, .13);
+    gap: 8px;
+    min-height: 62px;
+    padding: 5px 9px 7px;
 }
 
-/* BRAND */
+.gemini-brand,
+.gemini-header-right,
+.header-title,
+.wifi-header,
+.available-heading,
+.network-strength,
+.network-action,
+.wifi-footer {
+    display: flex;
+    align-items: center;
+}
 
 .gemini-brand {
     grid-column: 1;
     justify-self: start;
-
-    display: flex;
-    align-items: center;
     gap: 10px;
-
     min-width: 0;
 }
 
-.gemini-brand-icon {
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-
+.gemini-brand-icon,
+.wifi-title-icon,
+.network-icon,
+.modal-icon,
+.result-icon {
+    flex: none;
     display: grid;
     place-items: center;
-
-    border-radius: 10px;
-
-    background: linear-gradient(145deg,
-            #e4a66c,
-            #a96534);
-
-    font-size: 21px;
-
-    box-shadow:
-        inset 0 1px 2px rgba(255, 255, 255, .3),
-        0 3px 7px rgba(0, 0, 0, .3);
-}
-
-.gemini-brand-details {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.gemini-brand-details h1 {
-    margin: 0;
-
-    color: #fff8ef;
-
-    font-size: 17px;
-    font-weight: 900;
-    letter-spacing: 1.6px;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--soft);
+    color: var(--ink);
+    font-size: 22px;
     line-height: 1;
 }
 
-.gemini-brand-details span {
-    color: #d8bda5;
-
-    font-size: 7px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    white-space: nowrap;
+.gemini-brand-icon {
+    background: #f6efe9;
 }
 
-/* EXACT CENTER CLOCK */
-
-.gemini-header-center {
-    grid-column: 2;
-    justify-self: center;
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-
-    min-width: 0;
-
-    text-align: center;
-    white-space: nowrap;
-}
-
-.gemini-clock {
-    color: #fff8ef;
-
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: .5px;
-    line-height: 1.1;
-
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.gemini-date {
-    color: #d8bda5;
-
-    font-size: 8px;
-    font-weight: 600;
-
-    white-space: nowrap;
-}
-
-/* HEADER RIGHT */
-
-.gemini-header-right {
-    grid-column: 3;
-    justify-self: end;
-
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 5px;
-
-    min-width: 0;
-    flex-wrap: nowrap;
-    white-space: nowrap;
-}
-
-/* CONTROLLER STATUS */
-
-.gemini-machine-status {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-
-    padding: 6px 7px;
-
-    border: 1px solid rgba(228, 166, 108, .2);
-    border-radius: 8px;
-
-    background: rgba(30, 18, 12, .45);
-
-    font-size: 8px;
-    font-weight: 800;
-    letter-spacing: .4px;
-
-    white-space: nowrap;
-}
-
-.gemini-machine-status.status-online {
-    color: #80e7a8;
-}
-
-.gemini-machine-status.status-offline {
-    color: #ff938c;
-}
-
-.gemini-status-dot {
-    width: 7px;
-    height: 7px;
-    flex-shrink: 0;
-
-    border-radius: 50%;
-    background: currentColor;
-}
-
-.status-online .gemini-status-dot {
-    background: var(--green);
-    box-shadow: 0 0 7px rgba(85, 214, 139, .8);
-}
-
-.status-offline .gemini-status-dot {
-    background: var(--red);
-    box-shadow: 0 0 7px rgba(255, 91, 80, .7);
-}
-
-/* HEADER BUTTONS */
-
-.gemini-wifi-button,
-.gemini-header-button,
-.gemini-maintenance-button {
-    appearance: none;
-    -webkit-appearance: none;
-
-    height: 44px;
-    min-height: 44px;
-
-    padding: 5px 8px;
-
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-
-    border: 1px solid rgba(228, 166, 108, .7);
-    border-radius: 10px;
-
-    background: linear-gradient(135deg,
-            rgba(144, 86, 48, .72),
-            rgba(69, 39, 24, .65));
-
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-
-    color: #fff8ef;
-
-    font-size: 10px;
-    font-weight: 700;
-    white-space: nowrap;
-
-    box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
-}
-
-.gemini-wifi-button:hover,
-.gemini-header-button:hover,
-.gemini-maintenance-button:hover {
-    background: rgba(128, 86, 56, .85);
-    border-color: #e4a66c;
-}
-
-.gemini-wifi-icon {
-    width: 21px;
-    height: 21px;
-
-    display: block;
-    flex-shrink: 0;
-}
-
+.gemini-brand-details,
+.gemini-header-center,
 .gemini-wifi-details,
 .gemini-maintenance-button>span:last-child {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 3px;
-
-    text-align: left;
+    gap: 2px;
 }
 
-.gemini-wifi-details strong,
-.gemini-maintenance-button strong {
-    color: #fff8ef;
-
-    font-size: 10px;
-    font-weight: 800;
-}
-
-.gemini-wifi-details small,
-.gemini-maintenance-button small {
-    color: #d8bda5;
-    font-size: 9px;
-}
-
-.wifi-good .gemini-wifi-icon {
-    color: var(--green);
-}
-
-.wifi-medium .gemini-wifi-icon {
-    color: var(--amber);
-}
-
-.wifi-low .gemini-wifi-icon {
-    color: var(--red);
-}
-
-.wifi-unknown .gemini-wifi-icon {
-    color: #aaa;
-}
-
-.gemini-wifi-indicator {
-    width: 7px;
-    height: 7px;
-    flex-shrink: 0;
-
-    border-radius: 50%;
-    background: #aaa;
-}
-
-.wifi-good .gemini-wifi-indicator {
-    background: var(--green);
-    box-shadow: 0 0 6px var(--green);
-}
-
-.wifi-medium .gemini-wifi-indicator {
-    background: var(--amber);
-}
-
-.wifi-low .gemini-wifi-indicator {
-    background: var(--red);
-}
-
-.gemini-button-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
+.gemini-brand-details h1 {
+    color: var(--brand);
+    -webkit-text-fill-color: currentColor;
     font-size: 21px;
-    line-height: 1;
+    letter-spacing: 1.5px;
 }
 
-.gemini-maintenance-icon {
+.gemini-brand-details span {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .7px;
+}
+
+.gemini-header-center {
+    grid-column: 2;
+    justify-self: center;
+    align-items: center;
+    text-align: center;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.gemini-clock {
+    color: var(--ink);
     font-size: 19px;
-    flex-shrink: 0;
+    font-weight: 800;
+    line-height: 1.15;
 }
 
-/* =========================================================
-   WI-FI TITLE
-========================================================= */
-
-.wifi-header {
-    width: 100%;
-    min-height: 57px;
-    flex: 0 0 auto;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-
-    padding: 2px 2px 8px;
-
-    border-bottom:
-        1px solid rgba(228, 166, 108, .25);
+.gemini-date {
+    color: var(--muted);
+    font-size: 12px;
 }
 
-.header-title {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-
+.gemini-header-right {
+    grid-column: 3;
+    justify-self: end;
+    justify-content: flex-end;
+    gap: 6px;
     min-width: 0;
 }
 
-.wifi-title-icon {
-    width: 42px;
-    height: 42px;
-    flex-shrink: 0;
-
-    display: grid;
-    place-items: center;
-
-    border: 1px solid rgba(228, 166, 108, .53);
-    border-radius: 11px;
-
-    background: linear-gradient(135deg,
-            rgba(144, 86, 48, .72),
-            rgba(69, 39, 24, .65));
-
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
-
-.wifi-title-icon img {
-    width: 27px;
-    height: 27px;
-
-    object-fit: contain;
-}
-
-.header-title h1 {
-    margin: 0;
-
-    color: #fff8ef;
-
-    font-size: 20px;
-    font-weight: 900;
-    letter-spacing: .3px;
-}
-
-.header-title p {
-    margin: 4px 0 0;
-
-    color: #dfc3a9;
-    font-size: 11px;
-}
-
-.back-button {
-    min-width: 90px;
-    min-height: 40px;
-
-    padding: 0 13px;
-
-    border: 1px solid rgba(228, 166, 108, .7);
-    border-radius: 10px;
-
-    background: linear-gradient(135deg,
-            rgba(144, 86, 48, .72),
-            rgba(69, 39, 24, .65));
-
-    color: #fff8ef;
-
-    font-size: 11px;
-    font-weight: 800;
-}
-
-.back-button:hover {
-    background: rgba(128, 86, 56, .85);
-    border-color: #e4a66c;
-}
-
-/* =========================================================
-   MAIN WI-FI CONTENT
-   FILLS AVAILABLE SPACE
-========================================================= */
-
-.wifi-content {
-    width: 100%;
-
-    flex: 1 1 0;
-
-    min-width: 0;
-    min-height: 0;
-
-    display: grid;
-
-    grid-template-columns:
-        minmax(260px, .85fr) minmax(0, 1.65fr);
-
-    grid-template-rows: minmax(0, 1fr);
-
-    gap: 12px;
-
-    overflow: hidden;
-}
-
-/* =========================================================
-   FROSTED CONNECTION CARDS
-========================================================= */
-
-.current-card,
-.available-card {
-    min-width: 0;
-    min-height: 0;
-
-    height: 100%;
-
-    padding: 13px;
-
-    border: 1px solid rgba(228, 166, 108, .43);
-    border-radius: 13px;
-
-    background: linear-gradient(145deg,
-            rgba(101, 60, 38, .62),
-            rgba(38, 22, 15, .54));
-
-    backdrop-filter: blur(10px) saturate(135%);
-    -webkit-backdrop-filter: blur(10px) saturate(135%);
-
-    box-shadow:
-        0 5px 16px rgba(0, 0, 0, .27),
-        inset 0 1px 0 rgba(255, 255, 255, .09);
-}
-
-/* CURRENT CONNECTION CARD */
-
-.current-card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-
-    overflow-x: hidden;
-    overflow-y: auto;
-
-    scrollbar-width: thin;
-    scrollbar-color: #805638 transparent;
-}
-
-/* SECTION HEADINGS */
-
-.section-heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.eyebrow {
-    display: block;
-
-    color: #e4a66c;
-
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 1.3px;
-}
-
-.section-heading h2,
-.available-heading h2 {
-    margin: 6px 0 0;
-
-    color: #fff8ef;
-
-    font-size: 17px;
-    font-weight: 800;
-}
-
-/* CONNECTED BADGE */
-
+.gemini-machine-status,
 .connection-badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-
-    padding: 6px 9px;
-
-    border: 1px solid rgba(85, 214, 139, .3);
-    border-radius: 20px;
-
-    background: rgba(35, 70, 43, .4);
-    color: #83e5ad;
-
-    font-size: 9px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--soft);
+    color: var(--muted);
+    font-size: 11px;
     font-weight: 800;
     white-space: nowrap;
 }
 
-.connection-badge .status-dot {
-    width: 7px;
-    height: 7px;
-
-    border-radius: 50%;
-    background: var(--green);
+.gemini-machine-status.status-online,
+.connection-badge {
+    color: var(--green);
+    border-color: #b4d4bd;
+    background: #eef8f1;
 }
 
+.gemini-machine-status.status-offline,
 .connection-badge.offline {
-    border-color: rgba(255, 91, 80, .3);
-    background: rgba(80, 32, 27, .4);
-
-    color: #ff9b94;
+    color: var(--red);
+    border-color: #e5bebf;
+    background: #fff1f1;
 }
 
-.connection-badge.offline .status-dot {
-    background: var(--red);
+.gemini-status-dot,
+.connection-badge .status-dot,
+.gemini-wifi-indicator,
+.footer-indicator {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
 }
 
-/* =========================================================
-   CURRENT NETWORK
-========================================================= */
+.gemini-wifi-button,
+.gemini-header-button,
+.gemini-maintenance-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 8px;
+    white-space: nowrap;
+}
+
+.gemini-wifi-details,
+.gemini-maintenance-button>span:last-child {
+    align-items: flex-start;
+    text-align: left;
+}
+
+.gemini-wifi-details strong,
+.gemini-maintenance-button strong,
+.gemini-header-button strong {
+    color: var(--ink);
+    font-size: 12px;
+}
+
+.gemini-wifi-details small,
+.gemini-maintenance-button small,
+.gemini-header-button small {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.gemini-wifi-icon {
+    flex: none;
+    display: block;
+    width: 22px;
+    height: 22px;
+}
+
+.gemini-button-icon,
+.gemini-maintenance-icon {
+    flex: none;
+    font-size: 21px;
+    line-height: 1;
+}
+
+.gemini-wifi-icon,
+.gemini-wifi-indicator {
+    color: #6b7580;
+}
+
+.wifi-good .gemini-wifi-icon,
+.wifi-good .gemini-wifi-indicator {
+    color: var(--green);
+}
+
+.wifi-medium .gemini-wifi-icon,
+.wifi-medium .gemini-wifi-indicator {
+    color: var(--amber);
+}
+
+.wifi-low .gemini-wifi-icon,
+.wifi-low .gemini-wifi-indicator {
+    color: var(--red);
+}
+
+/* Wi-Fi title and navigation */
+
+.wifi-header {
+    flex: none;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 2px 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+.header-title {
+    gap: 10px;
+    min-width: 0;
+}
+
+.wifi-title-icon img {
+    display: block;
+    width: 27px;
+    height: 27px;
+    object-fit: contain;
+}
+
+.header-title h1 {
+    font-size: 23px;
+}
+
+.header-title p,
+.available-heading p {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.back-button {
+    flex: none;
+    min-width: 105px;
+}
+
+/* Current connection and available networks */
+
+.wifi-content {
+    flex: 1 1 0;
+    display: grid;
+    grid-template-columns: minmax(260px, .85fr) minmax(0, 1.65fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+    padding: 3px 4px 7px;
+    overflow: hidden;
+}
+
+.current-card,
+.available-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 12px;
+}
+
+.current-card {
+    gap: 12px;
+    overflow-y: auto;
+}
+
+.current-card>* {
+    flex-shrink: 0;
+}
+
+.available-card {
+    overflow: hidden;
+}
+
+.current-card,
+.network-list,
+.password-modal,
+.result-modal,
+.keyboard-screen {
+    scrollbar-width: thin;
+    scrollbar-color: #8b969f transparent;
+}
+
+.section-heading,
+.available-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 9px;
+    min-width: 0;
+}
+
+.section-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+
+.available-heading {
+    flex: none;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+.eyebrow {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .7px;
+}
+
+.section-heading h2,
+.available-heading h2 {
+    font-size: 19px;
+}
 
 .current-network {
-    min-height: 115px;
-    padding: 13px;
-
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
     gap: 10px;
-
-    border: 1px solid rgba(228, 166, 108, .3);
-    border-radius: 11px;
-
-    background: rgba(35, 21, 14, .4);
+    min-height: 115px;
+    padding: 12px;
 }
 
 .network-icon {
     width: 38px;
     height: 38px;
-    flex-shrink: 0;
-
-    display: grid;
-    place-items: center;
-
-    border: 1px solid rgba(228, 166, 108, .32);
-    border-radius: 10px;
-
-    background: rgba(255, 255, 255, .1);
-
-    color: #e4a66c;
-    font-size: 23px;
+    font-size: 21px;
 }
 
 .network-icon.large {
     width: 45px;
     height: 45px;
-    font-size: 28px;
+    font-size: 25px;
 }
 
 .network-info {
-    min-width: 0;
-
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
 }
 
-.network-info strong {
-    color: #fff8ef;
-
-    font-size: 14px;
+.network-info strong,
+.selected-ssid {
+    color: var(--ink);
+    font-size: 15px;
     font-weight: 800;
-
     overflow-wrap: anywhere;
 }
 
-.network-info>span {
-    color: #e0c8b0;
-
-    font-size: 10px;
-    line-height: 1.4;
+.network-info>span,
+.network-strength small,
+.no-connection span,
+.empty-state span {
+    color: var(--muted);
+    font-size: 12px;
 }
 
 .network-strength {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
     gap: 7px;
+    flex-wrap: wrap;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
 }
 
 .network-strength strong {
-    color: #fff8ef;
-
-    font-size: 10px;
+    color: var(--ink);
+    font-size: 13px;
     font-weight: 750;
 }
 
-.network-strength small {
-    color: #e0c8b0;
-    font-size: 9px;
-}
-
-/* NO CONNECTION */
-
-.no-connection {
+.no-connection,
+.empty-state {
     flex: 1;
-    min-height: 115px;
-
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 9px;
-
-    padding: 15px;
-
-    border: 1px dashed rgba(228, 166, 108, .4);
-    border-radius: 11px;
-
-    background: rgba(35, 21, 14, .4);
+    min-height: 110px;
+    padding: 14px;
     text-align: center;
 }
 
-.no-connection strong {
-    color: #fff8ef;
-    font-size: 14px;
+.no-connection {
+    border: 1px dashed var(--edge);
+    border-radius: 11px;
+    background: var(--soft);
 }
 
-.no-connection span {
-    color: #e0c8b0;
-    font-size: 11px;
+.no-connection strong,
+.empty-state strong {
+    color: var(--ink);
+    font-size: 15px;
 }
 
-/* =========================================================
-   SIGNAL BARS
-========================================================= */
+/* Signal strength */
 
 .signal-bars {
-    height: 20px;
-
-    display: flex;
+    flex: none;
+    display: inline-flex;
     align-items: flex-end;
     gap: 3px;
+    height: 20px;
 }
 
 .signal-bars i {
-    width: 5px;
-
     display: block;
-
+    width: 5px;
     border-radius: 2px 2px 0 0;
-    background: #54463c;
+    background: #c5cbd0;
 }
 
 .signal-bars i:nth-child(1) {
@@ -872,84 +576,88 @@ input:focus-visible {
 }
 
 .signal-bars.signal-low i:nth-child(-n+2) {
-    background: #ff985b;
+    background: #ac5627;
 }
 
 .signal-bars.signal-off i:nth-child(1) {
     background: var(--red);
 }
 
-/* =========================================================
-   AVAILABLE NETWORKS CARD
-========================================================= */
-
-.available-card {
-    display: flex;
-    flex-direction: column;
-
-    overflow: hidden;
-}
-
-.available-heading {
-    flex: 0 0 auto;
-
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-
-    padding-bottom: 10px;
-
-    border-bottom:
-        1px solid rgba(228, 166, 108, .25);
-}
-
-.available-heading p {
-    margin: 5px 0 0;
-
-    color: #e0c8b0;
-    font-size: 10px;
-}
-
-/* SCAN BUTTON */
+/* Network list and scan states */
 
 .scan-button {
-    min-height: 40px;
-    flex-shrink: 0;
-
-    display: flex;
+    flex: none;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-
-    padding: 0 12px;
-
-    border: 1px solid rgba(228, 166, 108, .75);
-    border-radius: 9px;
-
-    background: linear-gradient(135deg,
-            rgba(144, 86, 48, .72),
-            rgba(69, 39, 24, .65));
-
-    color: #fff8ef;
-
-    font-size: 10px;
-    font-weight: 800;
-}
-
-.scan-button:hover:not(:disabled) {
-    background: rgba(128, 86, 56, .85);
-    border-color: #e4a66c;
 }
 
 .scan-button span {
-    font-size: 18px;
+    font-size: 20px;
     line-height: 1;
+}
+
+.network-list {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    min-height: 0;
+    padding: 10px 5px 8px 3px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.network-row {
+    flex: none;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+}
+
+.network-row.network-connected {
+    border-color: #679478;
+    background: #f4faf6;
+}
+
+.network-row.network-pending {
+    border-color: #ab8137;
+}
+
+.network-info .connected-label,
+.connected-label,
+.connected-action {
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.network-action {
+    justify-content: flex-end;
+}
+
+.connect-button {
+    min-width: 80px;
+    padding-inline: 10px;
 }
 
 .spinning {
     display: inline-block;
     animation: wifi-spin 1s linear infinite;
+}
+
+.loader {
+    width: 34px;
+    height: 34px;
+    border: 3px solid var(--line);
+    border-top-color: var(--focus);
+    border-radius: 50%;
+    animation: wifi-spin .8s linear infinite;
 }
 
 @keyframes wifi-spin {
@@ -958,951 +666,404 @@ input:focus-visible {
     }
 }
 
-/* =========================================================
-   NETWORK LIST
-========================================================= */
+@media (prefers-reduced-motion: reduce) {
 
-.network-list {
-    flex: 1 1 auto;
-
-    min-height: 0;
-    min-width: 0;
-
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-
-    padding: 10px 4px 3px 0;
-
-    overflow-y: auto;
-    overflow-x: hidden;
-
-    scrollbar-width: thin;
-    scrollbar-color: #805638 transparent;
-
-    overscroll-behavior: contain;
+    .spinning,
+    .loader {
+        animation: none;
+    }
 }
 
-.network-list::-webkit-scrollbar {
-    width: 6px;
-}
-
-.network-list::-webkit-scrollbar-thumb {
-    border-radius: 10px;
-    background: #805638;
-}
-
-/* NETWORK ROWS */
-
-.network-row {
-    min-height: 61px;
-    flex-shrink: 0;
-
-    display: grid;
-
-    grid-template-columns:
-        39px minmax(0, 1fr) auto auto;
-
-    align-items: center;
-    gap: 8px;
-
-    padding: 8px;
-
-    border: 1px solid rgba(228, 166, 108, .38);
-    border-radius: 11px;
-
-    background: linear-gradient(135deg,
-            rgba(121, 73, 45, .5),
-            rgba(43, 27, 18, .49));
-
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-
-    transition:
-        background .2s ease,
-        border-color .2s ease;
-}
-
-.network-row:hover {
-    border-color: #e4a66c;
-    background: rgba(128, 86, 56, .65);
-}
-
-.network-row.network-connected {
-    border-color: rgba(85, 214, 139, .45);
-    background: rgba(35, 70, 43, .4);
-}
-
-.network-row.network-pending {
-    border-color: rgba(244, 198, 107, .55);
-}
-
-.connected-label {
-    color: #75dfa2 !important;
-
-    font-size: 10px;
-    font-weight: 800;
-}
-
-.network-action {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-}
-
-.connect-button {
-    min-width: 76px;
-    min-height: 38px;
-
-    padding: 0 9px;
-
-    border: 1px solid rgba(228, 166, 108, .7);
-    border-radius: 9px;
-
-    background: linear-gradient(135deg,
-            rgba(144, 86, 48, .72),
-            rgba(69, 39, 24, .65));
-
-    color: #fff8ef;
-
-    font-size: 10px;
-    font-weight: 800;
-}
-
-.connect-button:hover:not(:disabled) {
-    background: rgba(128, 86, 56, .85);
-    border-color: #e4a66c;
-}
-
-.connected-action {
-    color: #78dfa3;
-
-    font-size: 10px;
-    font-weight: 850;
-}
-
-/* =========================================================
-   EMPTY STATE
-========================================================= */
-
-.empty-state {
-    flex: 1;
-    min-height: 110px;
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-
-    padding: 15px;
-
-    text-align: center;
-}
-
-.empty-state strong {
-    color: #fff8ef;
-    font-size: 14px;
-}
-
-.empty-state span {
-    color: #e0c8b0;
-    font-size: 10px;
-}
-
-.retry-button {
-    min-height: 38px;
-    padding: 0 14px;
-
-    border: 1px solid rgba(228, 166, 108, .7);
-    border-radius: 9px;
-
-    background: rgba(84, 51, 34, .65);
-
-    color: #fff8ef;
-    font-size: 10px;
-    font-weight: 750;
-}
-
-.loader {
-    width: 34px;
-    height: 34px;
-
-    border: 3px solid rgba(213, 139, 77, .2);
-    border-top-color: #e4a66c;
-    border-radius: 50%;
-
-    animation: wifi-spin .8s linear infinite;
-}
-
-/* =========================================================
-   WI-FI FOOTER
-========================================================= */
+/* Page footer */
 
 .wifi-footer {
-    width: 100%;
-    min-height: 21px;
-    flex: 0 0 auto;
-
-    display: flex;
-    align-items: center;
+    flex: none;
     gap: 8px;
-
-    padding: 3px 2px;
-
-    border-top:
-        1px solid rgba(228, 166, 108, .3);
-
-    color: #e0b894;
-
-    font-size: 9px;
+    min-height: 25px;
+    padding: 4px 2px 0;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
     font-weight: 700;
-
-    text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
 }
 
 .footer-indicator {
-    width: 7px;
-    height: 7px;
-    flex-shrink: 0;
-
-    border-radius: 50%;
-
-    background: var(--green);
-    box-shadow: 0 0 7px rgba(85, 214, 139, .5);
+    color: var(--green);
 }
 
 .footer-right {
     margin-left: auto;
-
-    color: #e4a66c;
-    font-size: 9px;
+    text-align: right;
 }
 
-/* =========================================================
-   PASSWORD MODAL BACKDROP
-   MUST FLOAT ABOVE EVERYTHING
-========================================================= */
+/* Password and result dialogs */
 
-.modal-backdrop,
-.wifi-page>.modal-backdrop,
-:host .modal-backdrop {
-    position: fixed !important;
-
-    inset: 0 !important;
-
-    top: 0 !important;
-    left: 0 !important;
-
-    width: 100vw !important;
-    height: 100dvh !important;
-
-    min-width: 0 !important;
-    min-height: 0 !important;
-
-    margin: 0 !important;
-    padding: 12px !important;
-
-    z-index: 10000 !important;
-
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-
-    flex: none !important;
-    flex-grow: 0 !important;
-    flex-shrink: 0 !important;
-
-    overflow: hidden !important;
-
-    background: rgba(12, 8, 5, .68) !important;
-
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    background: rgba(27, 35, 43, .48);
 }
 
-/* =========================================================
-   PASSWORD MODAL
-   CENTERED, ALL BUTTONS VISIBLE
-========================================================= */
-
-.password-modal {
+.password-modal,
+.result-modal {
     position: relative;
-
-    width: min(450px, calc(100vw - 24px));
-    max-width: 100%;
-
-    height: auto;
+    width: min(450px, 100%);
+    max-height: calc(100vh - 24px);
     max-height: calc(100dvh - 24px);
-
-    margin: 0;
     padding: 18px;
-
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-
-    flex: 0 1 auto;
-
-    overflow-x: hidden;
     overflow-y: auto;
-
-    border: 1px solid rgba(228, 166, 108, .63);
-    border-radius: 16px;
-
-    background: linear-gradient(145deg,
-            rgba(101, 60, 38, .96),
-            rgba(38, 22, 15, .97));
-
-    color: #fff8ef;
+    overscroll-behavior: contain;
     text-align: center;
-
-    box-shadow:
-        0 20px 55px rgba(0, 0, 0, .48),
-        inset 0 1px 0 rgba(255, 255, 255, .1);
-
-    scrollbar-width: thin;
-    scrollbar-color: #805638 transparent;
+    box-shadow: 0 12px 36px rgba(28, 38, 48, .30);
 }
 
 .modal-close {
     position: absolute;
-
-    top: 10px;
-    right: 12px;
-
-    width: 35px;
-    height: 35px;
-
-    border: 1px solid rgba(228, 166, 108, .4);
-    border-radius: 9px;
-
-    background: rgba(40, 24, 16, .7);
-
-    color: #fff8ef;
-    font-size: 22px;
+    top: 8px;
+    right: 8px;
+    width: 60px;
+    height: 60px;
+    padding: 4px;
+    font-size: 24px;
 }
 
 .modal-icon {
     width: 50px;
     height: 50px;
-    flex-shrink: 0;
-
-    display: grid;
-    place-items: center;
-
     margin: 0 auto 12px;
-
-    border: 1px solid rgba(228, 166, 108, .5);
-    border-radius: 13px;
-
-    background: rgba(255, 255, 255, .1);
-
-    color: #e4a66c;
-    font-size: 26px;
+    font-size: 25px;
 }
 
-.password-modal h2 {
-    margin: 8px 0;
-
-    color: #fff8ef;
+.password-modal h2,
+.result-modal h2 {
     font-size: 21px;
 }
 
 .selected-ssid {
-    margin: 0 0 14px;
-
-    color: #e4a66c;
-
-    font-size: 13px;
-    font-weight: 800;
+    margin: 5px 0 14px;
 }
 
 .password-modal label {
     display: block;
     margin-bottom: 7px;
-
-    color: #e3c8ad;
-
-    font-size: 11px;
+    color: var(--ink);
     font-weight: 750;
     text-align: left;
 }
 
-/* PASSWORD INPUT */
-
 .password-input-wrap {
-    width: 100%;
-    min-height: 48px;
-
     display: flex;
     align-items: center;
-
-    overflow: hidden;
-
-    border: 1px solid rgba(228, 166, 108, .5);
-    border-radius: 10px;
-
-    background: rgba(40, 24, 16, .7);
+    gap: 4px;
+    width: 100%;
+    padding: 3px;
 }
 
 .password-input-wrap input {
+    flex: 1 1 0;
     width: 100%;
     min-width: 0;
-    height: 46px;
+    min-height: 60px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 16px;
+}
 
-    padding: 0 12px;
-
-    border: none;
-    outline: none;
-
-    background: transparent;
-    color: #fff8ef;
-
-    font-family: inherit;
-    font-size: 14px;
+.password-input-wrap input:focus-visible {
+    outline-offset: -3px;
 }
 
 .password-input-wrap input::placeholder {
-    color: #c2a68f;
+    color: #626d77;
+    opacity: 1;
 }
 
 .visibility-button {
-    min-height: 36px;
-    flex-shrink: 0;
-
-    margin: 4px;
-    padding: 0 11px;
-
-    border: 1px solid rgba(228, 166, 108, .4);
-    border-radius: 8px;
-
-    background: rgba(128, 86, 56, .4);
-
-    color: #e4a66c;
-
-    font-size: 10px;
-    font-weight: 800;
+    flex: none;
+    padding-inline: 10px;
 }
 
 .open-keyboard-button {
     width: 100%;
-    min-height: 42px;
-
-    margin-top: 11px;
-
-    border: 1px solid rgba(228, 166, 108, .5);
-    border-radius: 9px;
-
-    background: rgba(128, 86, 56, .4);
-
-    color: #fff8ef;
-
-    font-size: 11px;
-    font-weight: 750;
+    margin-top: 12px;
 }
-
-/* PASSWORD ACTIONS */
 
 .password-actions {
     display: flex;
-    align-items: stretch;
-    gap: 9px;
-
+    gap: 10px;
     margin-top: 14px;
-    flex-shrink: 0;
 }
 
 .cancel-button,
 .modal-connect-button {
     flex: 1 1 0;
-
-    min-width: 0;
-    min-height: 43px;
-
-    border-radius: 9px;
-
-    font-size: 11px;
-    font-weight: 850;
 }
 
-.cancel-button {
-    border: 1px solid rgba(228, 166, 108, .4);
-
-    background: rgba(40, 24, 16, .6);
-    color: #fff8ef;
+.modal-connect-button,
+.keyboard-connect,
+.key-done {
+    border-color: #52715f;
+    color: var(--green);
 }
-
-.modal-connect-button {
-    border: 1px solid #e2a36a;
-
-    background: linear-gradient(135deg,
-            #e4a66c,
-            #c47a3d);
-
-    color: #29170f;
-}
-
-/* =========================================================
-   CONNECTION RESULT MODAL
-========================================================= */
 
 .result-modal {
-    width: min(410px, calc(100vw - 24px));
-    max-height: calc(100dvh - 24px);
-
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 12px;
-
-    padding: 22px;
-
-    overflow-y: auto;
-
-    border: 1px solid rgba(228, 166, 108, .63);
-    border-radius: 16px;
-
-    background: linear-gradient(145deg,
-            rgba(101, 60, 38, .94),
-            rgba(38, 22, 15, .96));
-
-    color: #fff8ef;
-    text-align: center;
-
-    box-shadow: 0 20px 55px rgba(0, 0, 0, .48);
+    width: min(410px, 100%);
 }
 
-.result-modal h2 {
-    margin: 0;
-
-    color: #fff8ef;
-    font-size: 21px;
+.result-modal>* {
+    flex-shrink: 0;
 }
 
-.result-modal p {
-    margin: 0;
-
-    color: #e3c8ad;
-
-    font-size: 12px;
-    line-height: 1.6;
-}
-
+.result-modal p,
 .result-modal>span {
-    color: #dfc3a9;
-    font-size: 10px;
+    max-width: 100%;
+    color: var(--muted);
+    overflow-wrap: anywhere;
 }
 
 .result-icon {
     width: 52px;
     height: 52px;
-    flex-shrink: 0;
-
-    display: grid;
-    place-items: center;
-
     border-radius: 50%;
-
     font-size: 26px;
-    font-weight: 900;
+    font-weight: 800;
 }
 
 .result-success {
-    border: 1px solid rgba(85, 214, 139, .5);
-
-    background: rgba(35, 70, 43, .5);
-    color: #80e7a8;
+    border: 1px solid #b4d4bd;
+    background: #eef8f1;
+    color: var(--green);
 }
 
 .result-error {
-    border: 1px solid rgba(255, 113, 104, .5);
-
-    background: rgba(80, 32, 27, .5);
-    color: #ff938c;
+    border: 1px solid #e5bebf;
+    background: #fff1f1;
+    color: var(--red);
 }
 
 .result-modal .modal-connect-button {
-    width: 100%;
-
     flex: none;
-    margin-top: 6px;
+    width: 100%;
 }
 
-/* =========================================================
-   FULL-SCREEN TOUCH KEYBOARD
-   ORIGINAL KEY SIZE PRESERVED
-========================================================= */
+/* Full-screen keyboard. Keyboard dimensions are independent
+   of the larger touch buttons used on the network page. */
 
 .keyboard-screen {
-    position: fixed !important;
-    inset: 0 !important;
-
-    z-index: 99999 !important;
-
-    width: 100vw !important;
-    height: 100dvh !important;
-
-    min-height: 0 !important;
-    max-width: none !important;
-    max-height: none !important;
-
-    margin: 0 !important;
-    padding: 12px 18px !important;
-
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 8px !important;
-
-    overflow: hidden !important;
-
-    background:
-        linear-gradient(120deg,
-            rgba(25, 14, 9, .77),
-            rgba(36, 19, 11, .65),
-            rgba(25, 14, 9, .8)),
-        url('/assets/Coffe_Machine-BG.png') center center / cover no-repeat,
-        #21150f;
-
-    color: #fff8ef;
-
-    font-family: "Segoe UI", Arial, sans-serif;
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 12px 18px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--surface);
+    color: var(--ink);
 }
 
-/* KEYBOARD TOP BAR */
-
-.keyboard-topbar {
+.keyboard-topbar,
+.keyboard-password-holder,
+.keyboard-footer {
+    flex: none;
     display: flex;
     align-items: center;
+}
+
+.keyboard-topbar {
     justify-content: space-between;
-
-    flex-shrink: 0;
-
+    gap: 10px;
     padding-bottom: 7px;
-
-    border-bottom:
-        1px solid rgba(228, 166, 108, .3);
+    border-bottom: 1px solid var(--line);
 }
 
 .keyboard-topbar h2 {
     margin: 4px 0 0;
-
-    color: #fff8ef;
     font-size: 18px;
+    overflow-wrap: anywhere;
 }
 
 .keyboard-close {
+    flex: none;
     width: 39px;
     height: 39px;
-
-    border: 1px solid rgba(228, 166, 108, .5);
+    min-width: 39px;
+    min-height: 39px;
+    padding: 0;
     border-radius: 9px;
-
-    background: rgba(128, 86, 56, .5);
-
-    color: #fff8ef;
     font-size: 22px;
 }
 
-/* PASSWORD HOLDER */
-
 .keyboard-password-holder {
+    gap: 10px;
     width: 100%;
     min-height: 43px;
-    flex-shrink: 0;
-
-    display: flex;
-    align-items: center;
-    gap: 10px;
-
     padding: 5px 12px;
-
-    border: 1px solid rgba(228, 166, 108, .4);
-    border-radius: 10px;
-
-    background: rgba(40, 24, 16, .7);
 }
 
 .password-label {
-    color: #e4a66c;
-
-    font-size: 10px;
+    color: var(--muted);
+    font-size: 11px;
     font-weight: 800;
 }
 
 .keyboard-password-value {
     flex: 1;
     min-width: 0;
-
-    color: #fff8ef;
-
-    font-size: 13px;
-    font-weight: 700;
-
     overflow: hidden;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-/* KEYBOARD LAYOUT */
+.keyboard-screen .visibility-button {
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 12px;
+}
 
 .keyboard-layout {
-    width: 100%;
-    max-width: none;
-
-    flex: 1 1 auto;
-    min-height: 0;
-
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     justify-content: space-evenly;
     gap: 8px;
-
+    width: 100%;
     margin: 0;
 }
 
 .key-row {
-    width: 100%;
-
     display: flex;
     align-items: stretch;
     justify-content: center;
     gap: 9px;
+    width: 100%;
 }
-
-/* NORMAL KEYS */
 
 .key {
     flex: 1 1 0;
-    min-width: 0;
-
-    height: 48px;
-    min-height: 0;
-
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-
+    min-width: 0;
+    min-height: 0;
+    height: 48px;
     padding: 0 4px;
-
-    border: 1px solid rgba(228, 166, 108, .43);
     border-radius: 9px;
-
-    background: linear-gradient(145deg,
-            rgba(121, 73, 45, .78),
-            rgba(43, 27, 18, .8));
-
-    color: #fff8ef;
-
     font-size: 17px;
     font-weight: 750;
-
     user-select: none;
-
-    box-shadow: 0 3px 5px rgba(0, 0, 0, .22);
-    transition: .12s ease;
 }
-
-.key:active {
-    transform: scale(.96);
-    background: #a16b40;
-}
-
-/* SPECIAL KEYS */
 
 .key-special {
     flex: 1.5 1 0;
-    min-width: 0;
-
-    background: linear-gradient(145deg,
-            rgba(144, 86, 48, .85),
-            rgba(69, 39, 24, .8));
-
+    background: var(--soft);
     font-size: 13px;
 }
 
 .key-done {
     flex: 1.7 1 0;
-    min-width: 0;
-
-    border-color: #e4a66c;
-
-    background: linear-gradient(135deg,
-            #e4a66c,
-            #c47a3d);
-
-    color: #29170f;
 }
 
 .key-space {
     flex: 5 1 0;
 }
 
-/* KEYBOARD FOOTER */
-
 .keyboard-footer {
-    width: 100%;
-    max-width: none;
-
-    display: flex;
+    align-items: stretch;
     justify-content: space-between;
     gap: 12px;
-
-    flex-shrink: 0;
-
-    margin: 0;
+    width: 100%;
     padding-top: 3px;
 }
 
 .keyboard-cancel,
 .keyboard-connect {
     flex: 1;
-
+    min-width: 0;
     min-height: 42px;
+    padding: 5px 10px;
     border-radius: 9px;
-
     font-size: 12px;
-    font-weight: 850;
+    font-weight: 800;
 }
 
-.keyboard-cancel {
-    border: 1px solid rgba(228, 166, 108, .4);
-
-    background: rgba(40, 24, 16, .65);
-    color: #fff8ef;
-}
-
-.keyboard-connect {
-    border: 1px solid #e2a36a;
-
-    background: linear-gradient(135deg,
-            #e4a66c,
-            #c47a3d);
-
-    color: #29170f;
-}
-
-/* =========================================================
-   RESPONSIVE
-========================================================= */
+/* Smaller screens */
 
 @media (max-width: 900px) {
-
     .gemini-machine-status {
         display: none;
-    }
-
-    .gemini-header {
-        gap: 4px;
     }
 }
 
 @media (max-width: 760px) {
-
     .wifi-page {
-        padding: 8px;
         gap: 8px;
-
-        overflow-y: auto;
+        padding: 8px;
     }
 
     .gemini-header {
-        grid-template-columns:
-            minmax(0, 1fr) auto minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 5px 8px;
+        padding: 6px 8px 8px;
+    }
 
-        height: 56px;
-        min-height: 56px;
+    .gemini-header-center {
+        grid-column: 2;
+        justify-self: end;
+    }
 
-        padding: 5px;
-        gap: 4px;
+    .gemini-header-right {
+        grid-column: 1 / -1;
+        justify-self: stretch;
+        justify-content: flex-start;
+        flex-wrap: wrap;
     }
 
     .gemini-brand {
-        gap: 5px;
-    }
-
-    .gemini-brand-icon {
-        width: 32px;
-        height: 32px;
-    }
-
-    .gemini-brand-details h1 {
-        font-size: 13px;
-    }
-
-    .gemini-brand-details span {
-        font-size: 5px;
-        letter-spacing: .5px;
-    }
-
-    .gemini-clock {
-        font-size: 12px;
-    }
-
-    .gemini-date {
-        font-size: 7px;
-    }
-
-    .gemini-wifi-button,
-    .gemini-header-button,
-    .gemini-maintenance-button {
-        height: 38px;
-        min-height: 38px;
-
-        padding: 4px;
-    }
-
-    .gemini-wifi-details,
-    .gemini-maintenance-button>span:last-child {
-        display: none;
-    }
-
-    .gemini-wifi-icon {
-        width: 19px;
-        height: 19px;
+        gap: 6px;
     }
 
     .wifi-content {
-        flex: 0 0 auto;
-
         display: flex;
         flex-direction: column;
-
-        overflow: visible;
+        overflow-y: auto;
     }
 
     .current-card,
     .available-card {
+        flex: none;
         height: auto;
-    }
-
-    .current-card {
-        flex-shrink: 0;
         overflow: visible;
     }
 
-    .available-card {
-        min-height: 320px;
-    }
-
     .network-list {
+        flex: none;
         max-height: 340px;
         overflow-y: auto;
     }
 
-    .network-row {
-        grid-template-columns:
-            39px minmax(0, 1fr) auto;
-    }
-
-    .network-row .network-strength {
-        display: none;
-    }
-
     .keyboard-screen {
-        padding: 10px !important;
+        padding: 10px;
     }
 
     .keyboard-layout {
@@ -1920,43 +1081,48 @@ input:focus-visible {
     }
 }
 
-@media (max-width: 420px) {
-
+@media (max-width: 540px) {
     .gemini-brand-details span {
-        display: none;
+        font-size: 9px;
+    }
+
+    .network-row {
+        grid-template-columns: 36px minmax(0, 1fr) auto;
+    }
+
+    .network-row>.network-strength {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .network-row>.network-action {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+    }
+
+    .network-row>.signal-bars {
+        grid-column: 2;
+        grid-row: 2;
     }
 
     .header-title h1 {
-        font-size: 17px;
+        font-size: 19px;
     }
 
     .current-card,
-    .available-card {
+    .available-card,
+    .password-modal {
         padding: 11px;
     }
 
-    .password-modal {
-        padding: 14px;
+    .wifi-footer {
+        flex-wrap: wrap;
     }
 }
 
 @media (max-height: 650px) {
-
     .wifi-page {
         gap: 7px;
-    }
-
-    .wifi-header {
-        min-height: 52px;
-    }
-
-    .current-card,
-    .available-card {
-        padding: 12px;
-    }
-
-    .network-row {
-        min-height: 57px;
     }
 
     .password-modal {
@@ -1966,17 +1132,7 @@ input:focus-visible {
     .modal-icon {
         width: 42px;
         height: 42px;
-
-        margin-bottom: 8px;
-    }
-
-    .password-modal h2 {
-        font-size: 18px;
-        margin: 5px 0;
-    }
-
-    .selected-ssid {
-        margin-bottom: 9px;
+        margin-bottom: 10px;
     }
 
     .open-keyboard-button {

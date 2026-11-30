@@ -1,4 +1,3 @@
-
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,279 +23,152 @@ interface Item {
   changeDetection: ChangeDetectionStrategy.OnPush,
 
   template: `
-    <section class="menu-screen">
+    <section class="menu-screen" aria-labelledby="menu-title">
 
-      <!-- GEMINI SHARED HEADER -->
+      <!-- Header -->
       <header class="gemini-header">
-
-        <!-- BRAND -->
         <div class="gemini-brand">
-
-          <div class="gemini-brand-icon">☕</div>
+          <div class="gemini-brand-icon" aria-hidden="true">☕</div>
 
           <div class="gemini-brand-details">
             <h1>GEMINI</h1>
             <span>AUTOMATIC COFFEE MACHINE</span>
           </div>
-
         </div>
 
-        <!-- CENTER CLOCK -->
         <div class="gemini-header-center">
-          <div class="gemini-clock">
-            {{ timeText() }}
-          </div>
-
-          <div class="gemini-date">
-            {{ dateText() }}
-          </div>
+          <div class="gemini-clock">{{ timeText() }}</div>
+          <div class="gemini-date">{{ dateText() }}</div>
         </div>
 
-        <!-- HEADER ACTIONS -->
         <div class="gemini-header-right">
-
-          <!-- CONTROLLER STATUS -->
           <div
             class="gemini-machine-status"
             [class.status-online]="store.controllerOnline()"
             [class.status-offline]="!store.controllerOnline()">
-
-            <span class="gemini-status-dot"></span>
-
-            {{
-              store.controllerOnline()
-                ? 'CONNECTED'
-                : 'DISCONNECTED'
-            }}
-
+            <span class="gemini-status-dot" aria-hidden="true"></span>
+            {{ store.controllerOnline() ? 'CONNECTED' : 'DISCONNECTED' }}
           </div>
 
-          <!-- WI-FI -->
           <button
-            class="gemini-wifi-button"
+            class="header-button gemini-wifi-button"
+            type="button"
             [class.wifi-low]="wifiLevel() === 'low'"
             [class.wifi-medium]="wifiLevel() === 'medium'"
             [class.wifi-good]="wifiLevel() === 'good'"
-            [class.wifi-unknown]="wifiLevel() === 'unknown'"
-            type="button"
             (click)="openWifi()">
 
             <svg
               class="gemini-wifi-icon"
               viewBox="0 0 24 24"
               fill="none"
-              xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true">
-
               <path
-                d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5"
+                d="M2 8.5C7.5 3.5 16.5 3.5 22 8.5
+                   M5.5 12C9 8.8 15 8.8 18.5 12
+                   M9 15.5C10.7 14 13.3 14 15 15.5"
                 stroke="currentColor"
                 stroke-width="2"
-                stroke-linecap="round" />
-
-              <path
-                d="M5.5 12C9 8.8 15 8.8 18.5 12"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round" />
-
-              <path
-                d="M9 15.5C10.7 14 13.3 14 15 15.5"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round" />
-
-              <circle
-                cx="12"
-                cy="19"
-                r="1.5"
-                fill="currentColor" />
-
+                stroke-linecap="round"/>
+              <circle cx="12" cy="19" r="1.5" fill="currentColor"/>
             </svg>
 
-            <span class="gemini-wifi-details">
-
+            <span class="header-button-details">
               <strong>WI-FI</strong>
-
-              <small>
-                {{
-                  wifiLevel() === 'good' ? 'Excellent' :
-                  wifiLevel() === 'medium' ? 'Average' :
-                  wifiLevel() === 'low' ? 'Weak' :
-                  'No Signal'
-                }}
-              </small>
-
+              <small>{{ wifiText() }}</small>
             </span>
 
-            <span class="gemini-wifi-indicator"></span>
-
+            <span class="gemini-wifi-indicator" aria-hidden="true"></span>
           </button>
 
-          <!-- MAINTENANCE -->
           <button
-            class="gemini-maintenance-button"
+            class="header-button gemini-maintenance-button"
             type="button"
             (click)="openMaintenance()">
-
-            <span class="gemini-maintenance-icon">
-              🛠
-            </span>
-
-            <span class="maintenance-details">
+            <span class="gemini-maintenance-icon" aria-hidden="true">🛠</span>
+            <span class="header-button-details">
               <strong>MAINTENANCE</strong>
               <small>Operator access</small>
             </span>
-
           </button>
-
         </div>
-
       </header>
 
-      <!-- MENU CONTENT -->
+      <!-- Menu -->
       <main class="menu-content">
-
-        <!-- SECTION HEADING -->
         <div class="section-heading">
-
-          <div>
-
-            <span class="section-eyebrow">
-              CONFIGURATION
-            </span>
-
-            <h2>{{ title() }}</h2>
-
+          <div class="section-title">
+            <span class="section-eyebrow">CONFIGURATION</span>
+            <h2 id="menu-title">{{ title() }}</h2>
           </div>
 
           <div class="section-heading-right">
-
-            <!-- SENSOR UPDATE INDICATOR -->
-            <div
-              class="sensor-update"
-              [class.has-data]="lastSensorChange() !== null"
-              aria-live="polite">
-
-              <span class="sensor-update-icon">
-                ◷
-              </span>
+            <div class="sensor-update" aria-live="polite">
+              <span class="sensor-update-icon" aria-hidden="true">◷</span>
 
               <div class="sensor-update-details">
-
-                <span class="sensor-update-label">
-                  LAST SENSOR UPDATE
-                </span>
-
-                <strong class="sensor-update-time">
-                  {{ lastSensorChangeText() }}
-                </strong>
-
+                <span class="sensor-update-label">LAST SENSOR UPDATE</span>
+                <strong class="sensor-update-time">{{ lastSensorChangeText() }}</strong>
               </div>
 
               <span
                 class="sensor-update-dot"
-                [class.active]="lastSensorChange() !== null">
+                [class.active]="lastSensorChange() !== null"
+                aria-hidden="true">
               </span>
-
             </div>
 
-            <!-- OPTIONS COUNT -->
             <span class="item-count">
-              {{ menuItems().length }} OPTIONS
+              {{ menuItems().length }} {{ menuItems().length === 1 ? 'OPTION' : 'OPTIONS' }}
             </span>
-
           </div>
-
         </div>
 
-        <!-- SETTINGS CARDS -->
         <div class="menu-grid">
-
           @for (item of menuItems(); track item.path) {
-
             <button
               class="menu-card"
               type="button"
               (click)="go(item.path)">
 
-              <div class="card-icon">
+              <span class="card-icon" aria-hidden="true">
                 {{ iconFor(item.label) }}
-              </div>
+              </span>
 
-              <div class="card-details">
+              <span class="card-details">
+                <strong>{{ item.label }}</strong>
+                <span>{{ descriptionFor(item.label) }}</span>
+              </span>
 
-                <strong>
-                  {{ item.label }}
-                </strong>
-
-                <span>
-                  {{ descriptionFor(item.label) }}
-                </span>
-
-              </div>
-
-              <span class="card-arrow">›</span>
-
+              <span class="card-arrow" aria-hidden="true">›</span>
             </button>
-
           }
-
         </div>
-
       </main>
 
-      <!-- FOOTER -->
+      <!-- Footer -->
       <footer class="menu-footer">
-
-        <button
-          class="footer-button"
-          type="button"
-          (click)="go(back())">
-
-          <span class="footer-icon">←</span>
+        <button class="footer-button" type="button" (click)="go(back())">
+          <span class="footer-icon" aria-hidden="true">←</span>
           Back
-
         </button>
 
-        <span class="footer-brand">
-          GEMINI <span>•</span> COFFEE SYSTEM
-        </span>
+        <span class="footer-brand">GEMINI • COFFEE SYSTEM</span>
 
-        <button
-          class="footer-button home-button"
-          type="button"
-          (click)="home()">
-
-          <span class="footer-icon">⌂</span>
+        <button class="footer-button" type="button" (click)="home()">
+          <span class="footer-icon" aria-hidden="true">⌂</span>
           Home
-
         </button>
-
       </footer>
 
     </section>
   `,
 
   styles: [`
-
-    /* ==========================================
-       GEMINI SETTINGS MENU
-       MADRAS COFFEE GLASS THEME
-       1024 x 600 KIOSK
-    ========================================== */
-
     :host {
       display: block;
       position: fixed;
       inset: 0;
-
-      width: 100vw;
-      height: 100dvh;
-
-      min-width: 0;
-      min-height: 0;
-
       overflow: hidden;
     }
 
@@ -306,884 +178,501 @@ interface Item {
       box-sizing: border-box;
     }
 
-    /* ==========================================
-       MAIN SCREEN
-    ========================================== */
-
     .menu-screen {
-      --coffee-dark: #29170f;
-      --coffee-deep: #1b100b;
-      --coffee-medium: #543322;
-      --coffee-light: #805638;
-      --coffee-orange: #d58b4d;
-      --coffee-gold: #e4a66c;
+      --ink: #20242a;
+      --secondary-ink: #48535e;
+      --brand-ink: #38251c;
+      --surface: #ffffff;
+      --soft-surface: #f5f7f8;
+      --edge: #828c96;
+      --lower-edge: #68727d;
+      --line: #cbd2d8;
+      --green: #17633c;
+      --amber: #865a08;
+      --red: #a13235;
+      --focus: #2565a0;
 
-      --cream: #fff8ef;
-      --muted: #bca58f;
-
-      position: relative;
-      isolation: isolate;
-
-      width: 100%;
-      height: 100%;
-
-      min-width: 0;
-      min-height: 0;
-
-      padding: 9px 12px 8px;
+      --raised-shadow:
+        0 2px 0 var(--lower-edge),
+        0 4px 7px rgba(28, 38, 48, .24);
 
       display: flex;
       flex-direction: column;
-      gap: 13px;
-
+      gap: 10px;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      padding: 9px 12px 8px;
       overflow: hidden;
-
-      color: var(--cream);
-      background: #21150f;
-
-      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--surface);
+      color: var(--ink);
+      color-scheme: light;
+      font: 14px/1.35 "Segoe UI", Arial, sans-serif;
     }
 
-    /* COFFEE PHOTO */
+    /* Shared white surfaces and raised edges */
 
-    .menu-screen::before {
-      content: "";
-
-      position: absolute;
-      inset: -15px;
-      z-index: 0;
-
-      background-image:
-        url('/assets/Coffe_Machine-BG.png');
-
-      background-position: center;
-      background-size: cover;
-      background-repeat: no-repeat;
-
-      filter: blur(2px);
-      transform: scale(1.025);
-
-      pointer-events: none;
+    .gemini-header,
+    .menu-screen button,
+    .sensor-update,
+    .item-count {
+      border: 2px solid var(--edge);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--raised-shadow);
     }
 
-    /* BROWN PHOTO TINT */
-
-    .menu-screen::after {
-      content: "";
-
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-
-      background: linear-gradient(
-        120deg,
-        rgba(25,14,9,.45),
-        rgba(36,19,11,.34) 48%,
-        rgba(25,14,9,.53)
-      );
-
-      pointer-events: none;
-    }
-
-    .menu-screen > * {
-      position: relative;
-      z-index: 1;
-    }
-
-    button {
+    .menu-screen button {
+      appearance: none;
+      min-height: 60px;
       font-family: inherit;
+      cursor: pointer;
       touch-action: manipulation;
     }
 
-    button:focus-visible {
-      outline: 2px solid #f1c18e;
-      outline-offset: 3px;
+    @media (hover: hover) {
+      .menu-screen button:hover {
+        border-color: #616d78;
+        background: var(--soft-surface);
+      }
     }
 
-    /* ==========================================
-       SHARED HEADER
-    ========================================== */
+    .menu-screen button:active {
+      transform: translateY(1px);
+      box-shadow:
+        0 1px 0 var(--lower-edge),
+        0 2px 3px rgba(28, 38, 48, .18);
+    }
+
+    .menu-screen button:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Header */
 
     .gemini-header {
-      width: 100%;
-      height: 56px;
-      min-height: 56px;
-      flex-shrink: 0;
-
+      flex: none;
       display: grid;
-
-      grid-template-columns:
-        minmax(0,1fr)
-        auto
-        minmax(0,1fr);
-
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
-      gap: 7px;
-
-      padding: 5px 9px;
-
-      border: 1px solid rgba(228,166,108,.53);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        110deg,
-        rgba(96,57,35,.56),
-        rgba(37,22,14,.47)
-      );
-
-      backdrop-filter: blur(12px) saturate(140%);
-      -webkit-backdrop-filter: blur(12px) saturate(140%);
-
-      box-shadow:
-        0 4px 18px rgba(0,0,0,.25),
-        inset 0 1px 0 rgba(255,255,255,.13);
+      gap: 8px;
+      padding: 5px 8px 8px;
     }
 
-    /* BRAND */
-
-    .gemini-brand {
-      grid-column: 1;
-      justify-self: start;
-
+    .gemini-brand,
+    .gemini-header-right,
+    .header-button,
+    .footer-button,
+    .section-heading-right,
+    .sensor-update {
       display: flex;
       align-items: center;
-      gap: 10px;
+    }
 
+    .gemini-brand {
+      justify-self: start;
+      gap: 9px;
       min-width: 0;
     }
 
-    .gemini-brand-icon {
-      width: 38px;
-      height: 38px;
-      flex-shrink: 0;
-
+    .gemini-brand-icon,
+    .card-icon {
       display: grid;
       place-items: center;
-
-      border-radius: 10px;
-
-      font-size: 21px;
-
-      background: linear-gradient(
-        145deg,
-        #e4a66c,
-        #a96534
-      );
-
-      box-shadow:
-        inset 0 1px 2px rgba(255,255,255,.3),
-        0 3px 7px rgba(0,0,0,.3);
-    }
-
-    .gemini-brand-details {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .gemini-brand-details h1 {
-      margin: 0;
-
-      color: #fff8ef;
-
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: 1.6px;
+      flex: none;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--soft-surface);
       line-height: 1;
     }
 
-    .gemini-brand-details span {
-      color: #d8bda5;
-
-      font-size: 7px;
-      font-weight: 700;
-      letter-spacing: 1px;
-
-      white-space: nowrap;
+    .gemini-brand-icon {
+      width: 42px;
+      height: 42px;
+      background: #f6efe9;
+      border-color: #dfd2c7;
+      font-size: 23px;
     }
 
-    /* CENTER CLOCK */
-
-    .gemini-header-center {
-      grid-column: 2;
-      justify-self: center;
-
+    .gemini-brand-details,
+    .gemini-header-center,
+    .header-button-details,
+    .sensor-update-details,
+    .card-details {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-
       min-width: 0;
+    }
 
+    .gemini-brand-details {
+      gap: 3px;
+    }
+
+    .menu-screen .gemini-brand-details h1 {
+      margin: 0;
+      color: var(--brand-ink);
+      -webkit-text-fill-color: currentColor;
+      text-shadow: none;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      line-height: 1;
+    }
+
+    .gemini-brand-details > span {
+      color: var(--secondary-ink);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .45px;
+    }
+
+    .gemini-header-center {
+      align-items: center;
+      justify-self: center;
+      gap: 3px;
       text-align: center;
       white-space: nowrap;
     }
 
     .gemini-clock {
-      color: #fff8ef;
-
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: .5px;
-      line-height: 1.1;
-
+      color: var(--ink);
+      font-size: 19px;
+      font-weight: 750;
       font-variant-numeric: tabular-nums;
+      line-height: 1.1;
     }
 
     .gemini-date {
-      color: #bca58f;
-
-      font-size: 8px;
-      font-weight: 600;
+      color: var(--secondary-ink);
+      font-size: 11px;
     }
-
-    /* HEADER RIGHT */
 
     .gemini-header-right {
-      grid-column: 3;
       justify-self: end;
-
-      display: flex;
-      align-items: center;
       justify-content: flex-end;
-      gap: 5px;
-
-      flex-shrink: 0;
-      flex-wrap: nowrap;
-
-      min-width: 0;
+      gap: 7px;
     }
-
-    /* STATUS */
 
     .gemini-machine-status {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 6px;
-
-      padding: 6px 7px;
-
-      border-radius: 8px;
-
-      font-size: 8px;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: .4px;
-
       white-space: nowrap;
-
-      background: rgba(17,11,7,.47);
-      border: 1px solid rgba(255,255,255,.15);
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
     }
 
     .status-online {
-      color: #80e7a8;
+      color: var(--green);
+      background: #eef8f1;
+      border-color: #b5d4bf;
     }
 
     .status-offline {
-      color: #ff938c;
+      color: var(--red);
+      background: #fff1f1;
+      border-color: #e3bec0;
     }
 
-    .gemini-status-dot {
+    .gemini-status-dot,
+    .gemini-wifi-indicator,
+    .sensor-update-dot {
+      display: block;
+      flex: none;
       width: 7px;
       height: 7px;
-      flex-shrink: 0;
-
       border-radius: 50%;
       background: currentColor;
     }
 
-    .status-online .gemini-status-dot {
-      box-shadow: 0 0 7px #55d68b;
-    }
-
-    .status-offline .gemini-status-dot {
-      box-shadow: 0 0 7px #ff5b50;
-    }
-
-    /* ==========================================
-       HEADER BUTTONS
-    ========================================== */
-
-    .gemini-wifi-button,
-    .gemini-maintenance-button {
-      min-height: 44px;
-      height: 44px;
-
-      padding: 5px 8px;
-
-      display: inline-flex;
-      align-items: center;
+    .header-button {
       justify-content: center;
-      gap: 5px;
-
-      border: 1px solid rgba(228,166,108,.75);
-      border-radius: 10px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-
-      color: #fff8ef;
-
-      font-size: 10px;
-      font-weight: 700;
-      white-space: nowrap;
-
-      cursor: pointer;
-
-      box-shadow: 0 3px 8px rgba(0,0,0,.3);
-
-      transition:
-        background .2s ease,
-        border-color .2s ease,
-        transform .2s ease;
+      gap: 6px;
+      flex: none;
+      width: 120px;
+      padding: 5px;
     }
 
-    .gemini-wifi-button:hover,
-    .gemini-maintenance-button:hover {
-      background: linear-gradient(
-        135deg,
-        rgba(173,108,62,.85),
-        rgba(96,55,34,.78)
-      );
-
-      border-color: #e4a66c;
-    }
-
-    .gemini-wifi-button:active,
-    .gemini-maintenance-button:active {
-      transform: scale(.97);
-    }
-
-    /* WI-FI ICON */
-
-    .gemini-wifi-icon {
-      width: 21px;
-      height: 21px;
-
-      display: block;
-      flex-shrink: 0;
-    }
-
-    .gemini-wifi-details,
-    .maintenance-details {
-      display: flex;
-      flex-direction: column;
+    .header-button-details {
       align-items: flex-start;
       gap: 3px;
-
       text-align: left;
+      white-space: nowrap;
     }
 
-    .gemini-wifi-details strong,
-    .maintenance-details strong {
-      color: #fff8ef;
-
-      font-size: 10px;
+    .header-button-details strong {
+      color: var(--ink);
+      font-size: 11px;
       font-weight: 800;
     }
 
-    .gemini-wifi-details small,
-    .maintenance-details small {
-      color: #d8bda5;
-
-      font-size: 9px;
+    .header-button-details small {
+      color: var(--secondary-ink);
+      font-size: 11px;
       font-weight: 500;
     }
 
-    .wifi-good .gemini-wifi-icon {
-      color: #55d68b;
+    .gemini-maintenance-icon {
+      font-size: 20px;
+      line-height: 1;
     }
 
-    .wifi-medium .gemini-wifi-icon {
-      color: #ffad45;
-    }
+    .gemini-wifi-button { --signal-color: #68727c; }
+    .gemini-wifi-button.wifi-good { --signal-color: var(--green); }
+    .gemini-wifi-button.wifi-medium { --signal-color: var(--amber); }
+    .gemini-wifi-button.wifi-low { --signal-color: var(--red); }
 
-    .wifi-low .gemini-wifi-icon {
-      color: #ff5b50;
-    }
-
-    .wifi-unknown .gemini-wifi-icon {
-      color: #aaa;
+    .gemini-wifi-icon {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      color: var(--signal-color);
     }
 
     .gemini-wifi-indicator {
-      width: 7px;
-      height: 7px;
-      flex-shrink: 0;
-
-      border-radius: 50%;
-      background: #aaa;
+      color: var(--signal-color);
     }
 
-    .wifi-good .gemini-wifi-indicator {
-      background: #55d68b;
-      box-shadow: 0 0 6px #55d68b;
-    }
-
-    .wifi-medium .gemini-wifi-indicator {
-      background: #ffad45;
-    }
-
-    .wifi-low .gemini-wifi-indicator {
-      background: #ff5b50;
-    }
-
-    .gemini-maintenance-icon {
-      font-size: 19px;
-      flex-shrink: 0;
-    }
-
-    /* ==========================================
-       MENU CONTENT
-    ========================================== */
+    /* Section heading */
 
     .menu-content {
-      flex: 1;
-
-      min-height: 0;
+      flex: 1 1 0;
       min-width: 0;
-
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 8px;
     }
 
     .section-heading {
+      flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-
-      flex-shrink: 0;
+      padding: 2px 5px;
     }
 
-    .section-eyebrow {
-      color: #d58b4d;
+    .section-title {
+      min-width: 0;
+    }
 
+    .section-eyebrow,
+    .sensor-update-label {
+      display: block;
+      color: var(--secondary-ink);
       font-size: 10px;
-      font-weight: 850;
-      letter-spacing: 1.5px;
+      font-weight: 800;
+      letter-spacing: 1px;
     }
 
-    .section-heading h2 {
-      margin: 4px 0 0;
-
-      color: #fff6eb;
-
-      font-size: 21px;
+    .menu-screen .section-heading h2 {
+      margin: 3px 0 0;
+      color: var(--ink);
+      font-size: 22px;
       font-weight: 800;
+      line-height: 1.15;
     }
 
     .section-heading-right {
-      display: flex;
-      align-items: center;
       justify-content: flex-end;
       gap: 9px;
-
-      flex-wrap: nowrap;
     }
 
-    /* ==========================================
-       SENSOR UPDATE INDICATOR
-    ========================================== */
-
     .sensor-update {
-      min-height: 39px;
-      padding: 5px 12px;
-
-      display: inline-flex;
-      align-items: center;
       gap: 8px;
-
-      border: 1px solid rgba(228,166,108,.45);
-      border-radius: 10px;
-
-      background: rgba(84,51,34,.48);
-
-      backdrop-filter: blur(9px);
-      -webkit-backdrop-filter: blur(9px);
-
-      color: #d8bda5;
-
-      box-shadow:
-        inset 0 1px 0 rgba(255,255,255,.07);
+      min-height: 42px;
+      padding: 5px 10px;
     }
 
     .sensor-update-icon {
-      color: #e4a66c;
-      font-size: 19px;
-      line-height: 1;
+      color: var(--brand-ink);
+      font-size: 21px;
     }
 
     .sensor-update-details {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
+      gap: 1px;
     }
 
     .sensor-update-label {
-      color: #e5cab0;
-
-      font-size: 8px;
-      font-weight: 800;
-      letter-spacing: .6px;
-
-      white-space: nowrap;
+      font-size: 9px;
+      letter-spacing: .65px;
     }
 
     .sensor-update-time {
-      color: #fff8ef;
-
+      color: var(--ink);
       font-size: 12px;
-      font-weight: 800;
-
+      font-weight: 750;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
 
-    .sensor-update-dot {
-      width: 7px;
-      height: 7px;
-      flex-shrink: 0;
-
-      border-radius: 50%;
-      background: #bca58f;
-    }
-
-    .sensor-update-dot.active {
-      background: #55d68b;
-
-      box-shadow:
-        0 0 6px rgba(85,214,139,.6);
-    }
-
-    /* OPTIONS BADGE */
+    .sensor-update-dot { color: #727c86; }
+    .sensor-update-dot.active { color: var(--green); }
 
     .item-count {
-      padding: 8px 14px;
-
-      border: 1px solid rgba(228,166,108,.48);
-      border-radius: 20px;
-
-      background: rgba(84,51,34,.42);
-
-      backdrop-filter: blur(9px);
-      -webkit-backdrop-filter: blur(9px);
-
-      color: #e5bd99;
-
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 1px;
+      padding: 7px 11px;
+      color: var(--secondary-ink);
+      font-size: 11px;
+      font-weight: 750;
       white-space: nowrap;
     }
 
-    /* ==========================================
-       SETTINGS GRID
-    ========================================== */
+    /* Three-column kiosk menu */
 
     .menu-grid {
-      flex: 1;
-
-      min-height: 0;
+      flex: 1 1 0;
       min-width: 0;
-      width: 100%;
-
+      min-height: 0;
       display: grid;
-
-      grid-template-columns:
-        repeat(3,minmax(0,1fr));
-
-      grid-auto-rows: minmax(85px,1fr);
-
-      gap: 13px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: minmax(85px, 1fr);
+      gap: 11px;
       align-content: stretch;
 
+      /* Space for the lower shadow and keyboard focus outline. */
+      padding: 4px 6px 8px;
+      overflow-x: hidden;
       overflow-y: auto;
       scrollbar-width: thin;
-      scrollbar-color: #805638 transparent;
+      scrollbar-color: #8c97a1 transparent;
     }
 
-    /* ==========================================
-       SETTINGS CARDS
-    ========================================== */
-
-    .menu-card {
+    .menu-screen .menu-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       width: 100%;
       min-width: 0;
       min-height: 85px;
-
-      padding: 12px 15px;
-
-      display: flex;
-      align-items: center;
-      gap: 12px;
-
-      border: 1px solid rgba(228,166,108,.43);
-      border-radius: 14px;
-
-      background: linear-gradient(
-        145deg,
-        rgba(101,60,38,.59),
-        rgba(38,22,15,.49)
-      );
-
-      backdrop-filter: blur(9px) saturate(135%);
-      -webkit-backdrop-filter: blur(9px) saturate(135%);
-
-      color: #fff8ef;
+      padding: 10px 12px;
       text-align: left;
-
-      cursor: pointer;
-
-      box-shadow:
-        0 5px 16px rgba(0,0,0,.27),
-        inset 0 1px 0 rgba(255,255,255,.09);
-
-      transition:
-        transform .2s ease,
-        background .2s ease,
-        border-color .2s ease;
-    }
-
-    .menu-card:hover {
-      background: linear-gradient(
-        145deg,
-        rgba(130,79,49,.73),
-        rgba(60,35,22,.64)
-      );
-
-      border-color: rgba(228,166,108,.8);
-    }
-
-    .menu-card:active {
-      transform: scale(.97);
+      border-radius: 14px;
     }
 
     .card-icon {
-      width: 49px;
-      height: 49px;
-      flex-shrink: 0;
-
-      display: grid;
-      place-items: center;
-
-      border: 1px solid rgba(255,255,255,.2);
-      border-radius: 13px;
-
-      background: rgba(255,255,255,.12);
-
-      font-size: 25px;
+      width: 45px;
+      height: 45px;
+      font-size: 24px;
     }
 
     .card-details {
       flex: 1;
-      min-width: 0;
-
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
     .card-details strong {
-      overflow: hidden;
-
-      color: #fff8ef;
-
-      font-size: 14px;
-      font-weight: 800;
-
-      text-overflow: ellipsis;
-      white-space: nowrap;
-
-      text-shadow:
-        0 1px 3px rgba(0,0,0,.4);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 750;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
     }
 
-    .card-details span {
-      overflow: hidden;
-
-      color: #e3c8ad;
-      font-size: 11px;
-
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .card-details > span {
+      color: var(--secondary-ink);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
     }
 
     .card-arrow {
-      flex-shrink: 0;
-
-      color: #e4b68b;
-
-      font-size: 29px;
-      font-weight: 400;
+      flex: none;
+      color: #6c5546;
+      font-size: 27px;
+      line-height: 1;
     }
 
-    /* ==========================================
-       FOOTER
-    ========================================== */
+    /* Footer */
 
     .menu-footer {
-      min-height: 54px;
-      flex-shrink: 0;
-
+      flex: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
-
-      border-top:
-        1px solid rgba(228,166,108,.3);
-
-      padding-top: 9px;
+      gap: 10px;
+      padding: 5px 3px 0;
+      border-top: 1px solid var(--line);
     }
 
     .footer-button {
-      min-width: 135px;
-      min-height: 48px;
-
-      padding: 0 17px;
-
-      display: flex;
-      align-items: center;
       justify-content: center;
-      gap: 9px;
-
-      border: 1px solid rgba(228,166,108,.58);
-      border-radius: 12px;
-
-      background: linear-gradient(
-        135deg,
-        rgba(144,86,48,.72),
-        rgba(69,39,24,.65)
-      );
-
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-
-      color: #fff8ef;
-
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-
-      box-shadow:
-        0 3px 8px rgba(0,0,0,.2);
-    }
-
-    .footer-button:hover {
-      border-color: #e4a66c;
-
-      background: linear-gradient(
-        135deg,
-        rgba(173,108,62,.85),
-        rgba(96,55,34,.78)
-      );
-    }
-
-    .footer-button:active {
-      transform: scale(.96);
+      gap: 8px;
+      min-width: 120px;
+      padding: 5px 15px;
+      font-size: 14px;
+      font-weight: 750;
     }
 
     .footer-icon {
-      font-size: 21px;
+      font-size: 20px;
+      line-height: 1;
     }
 
     .footer-brand {
-      color: #e0b894;
-
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 1.4px;
-
-      text-shadow:
-        0 1px 3px rgba(0,0,0,.6);
+      color: var(--brand-ink);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .8px;
     }
 
-    .footer-brand span {
-      color: #d58b4d;
-    }
+    /* Narrow displays */
 
-    /* ==========================================
-       RESPONSIVE
-    ========================================== */
-
-    @media (max-width:1100px) {
-
-      .menu-screen {
-        gap: 10px;
+    @media (max-width: 850px) {
+      .gemini-header {
+        grid-template-columns: minmax(0, 1fr) auto auto;
       }
 
       .menu-grid {
-        gap: 12px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-
     }
 
-    @media (max-width:850px) {
-
-      .menu-screen {
-        padding: 10px;
-        gap: 10px;
-      }
-
+    @media (max-width: 700px) {
       .gemini-header {
-        gap: 5px;
+        grid-template-columns: minmax(0, 1fr) auto;
       }
 
       .gemini-header-right {
-        gap: 4px;
+        grid-column: 1 / -1;
+        justify-self: stretch;
       }
 
-      .gemini-machine-status {
-        display: none;
+      .section-heading {
+        flex-wrap: wrap;
+      }
+
+      .section-heading-right {
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (max-width: 500px) {
+      .menu-screen {
+        padding: 6px;
+        gap: 7px;
       }
 
       .menu-grid {
-        grid-template-columns:
-          repeat(2,minmax(0,1fr));
-
-        grid-auto-rows: minmax(85px,1fr);
+        grid-template-columns: 1fr;
+        grid-auto-rows: minmax(85px, auto);
+        align-content: start;
       }
 
-      .menu-card {
-        padding: 9px;
-      }
-
-      .card-icon {
-        width: 42px;
-        height: 42px;
-      }
-
-      .card-details strong {
-        font-size: 12px;
-      }
-
-      .sensor-update {
-        padding: 5px 8px;
-      }
-
-      .sensor-update-label {
-        font-size: 7px;
-      }
-
-    }
-
-    @media (max-width:600px) {
-
-      .section-heading {
-        align-items: flex-start;
+      .gemini-header-right {
         flex-wrap: wrap;
+      }
+
+      .header-button {
+        flex: 1;
+        width: auto;
       }
 
       .section-heading-right {
@@ -1191,46 +680,18 @@ interface Item {
         justify-content: space-between;
       }
 
-      .gemini-brand-details span {
+      .footer-brand {
         display: none;
       }
 
-      .gemini-wifi-details small,
-      .maintenance-details small {
-        display: none;
+      .footer-button {
+        min-width: 100px;
       }
-
     }
-
-    @media (max-height:650px) {
-
-      .menu-screen {
-        padding-top: 9px;
-        gap: 9px;
-      }
-
-      .menu-grid {
-        gap: 9px;
-      }
-
-      .menu-card {
-        min-height: 75px;
-      }
-
-      .menu-footer {
-        min-height: 48px;
-      }
-
-    }
-
   `]
 })
 export class Menu {
-
-  /* ==========================================
-     INPUTS PROVIDED BY ROUTES
-  ========================================== */
-
+  /* Inputs supplied by the route */
   readonly title = input.required<string>();
   readonly items = input.required<Item[]>();
   readonly back = input.required<string>();
@@ -1240,61 +701,52 @@ export class Menu {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  /* ==========================================
-     MENU ITEMS
-     REPLACE LIVE SENSOR CARD WITH STATS
-  ========================================== */
+  readonly currentTime = signal(new Date());
+  readonly lastSensorChange = signal<Date | null>(null);
 
+  private previousTemperatureSnapshot: string | null = null;
+
+  /* Keep the order supplied by the route. Replace the live sensor entry
+     with Machine Statistics if the menu does not already include it. */
   readonly menuItems = computed<Item[]>(() => {
+    const original = this.items();
 
-    const originalItems = this.items();
-
-    const statisticsItem: Item = {
-      label: 'Machine Statistics',
-      path: '/stats'
-    };
-
-    const hasStatistics = originalItems.some(item =>
-      item.path === '/stats' ||
-      item.label.toLowerCase().includes('statistic') ||
-      item.label.toLowerCase() === 'stats'
-    );
-
-    let statisticsInserted = hasStatistics;
-
-    const updated: Item[] = [];
-
-    for (const item of originalItems) {
-
+    const hasStatistics = original.some(item => {
       const label = item.label.toLowerCase();
 
-      const isLiveSensor =
+      return item.path === '/stats' ||
+        label.includes('statistic') ||
+        label === 'stats';
+    });
+
+    let statisticsInserted = hasStatistics;
+    const result: Item[] = [];
+
+    for (const item of original) {
+      const label = item.label.toLowerCase();
+
+      const isSensorEntry =
         label.includes('sensor') ||
         label.includes('live parameter') ||
         label.includes('live reading');
 
-      if (isLiveSensor) {
-
-        if (!statisticsInserted) {
-          updated.push(statisticsItem);
-          statisticsInserted = true;
-        }
-
+      if (!isSensorEntry) {
+        result.push(item);
         continue;
       }
 
-      updated.push(item);
+      if (!statisticsInserted) {
+        result.push({
+          label: 'Machine Statistics',
+          path: '/stats'
+        });
+
+        statisticsInserted = true;
+      }
     }
 
-    return updated;
-
+    return result;
   });
-
-  /* ==========================================
-     LIVE CLOCK
-  ========================================== */
-
-  readonly currentTime = signal(new Date());
 
   readonly timeText = computed(() =>
     this.currentTime().toLocaleTimeString('en-IN', {
@@ -1314,31 +766,10 @@ export class Menu {
     })
   );
 
-  constructor() {
-
-    const timer = setInterval(() => {
-      this.currentTime.set(new Date());
-    }, 1000);
-
-    this.destroyRef.onDestroy(() => {
-      clearInterval(timer);
-    });
-
-  }
-
-  /* ==========================================
-     LAST OBSERVED SENSOR CHANGE
-  ========================================== */
-
-  readonly lastSensorChange = signal<Date | null>(null);
-
   readonly lastSensorChangeText = computed(() => {
-
     const timestamp = this.lastSensorChange();
 
-    if (!timestamp) {
-      return 'Waiting for data';
-    }
+    if (!timestamp) return 'Waiting for data';
 
     return timestamp.toLocaleTimeString('en-IN', {
       hour: '2-digit',
@@ -1346,194 +777,115 @@ export class Menu {
       second: '2-digit',
       hour12: true
     });
-
   });
-
-  private previousTemperatureSnapshot: string | null = null;
-
-  private readonly monitorSensorChanges = effect(() => {
-
-    const temperatures = this.store.machine()?.temps;
-
-    if (
-      temperatures == null ||
-      typeof temperatures !== 'object'
-    ) {
-      return;
-    }
-
-    const snapshot = JSON.stringify(temperatures);
-
-    if (snapshot === '{}' || snapshot === '[]') {
-      return;
-    }
-
-    if (snapshot !== this.previousTemperatureSnapshot) {
-
-      this.previousTemperatureSnapshot = snapshot;
-
-      this.lastSensorChange.set(new Date());
-
-    }
-
-  });
-
-  /* ==========================================
-     WI-FI STATUS
-  ========================================== */
 
   readonly wifiLevel = computed(() => {
-
     const level = this.store.status()?.wifi?.level;
 
-    return level === 'good' ||
-      level === 'medium' ||
-      level === 'low'
+    return level === 'good' || level === 'medium' || level === 'low'
       ? level
       : 'unknown';
-
   });
 
-  /* ==========================================
-     NAVIGATION
-  ========================================== */
+  readonly wifiText = computed(() => {
+    switch (this.wifiLevel()) {
+      case 'good': return 'Excellent';
+      case 'medium': return 'Average';
+      case 'low': return 'Weak';
+      default: return 'No Signal';
+    }
+  });
+
+  constructor() {
+    const clockTimer = setInterval(() => {
+      this.currentTime.set(new Date());
+    }, 1000);
+
+    this.destroyRef.onDestroy(() => {
+      clearInterval(clockTimer);
+    });
+
+    effect(() => {
+      const temperatures = this.store.machine()?.temps;
+
+      if (temperatures == null || typeof temperatures !== 'object') {
+        return;
+      }
+
+      const snapshot = JSON.stringify(temperatures);
+
+      if (
+        snapshot === '{}' ||
+        snapshot === '[]' ||
+        snapshot === this.previousTemperatureSnapshot
+      ) {
+        return;
+      }
+
+      this.previousTemperatureSnapshot = snapshot;
+      this.lastSensorChange.set(new Date());
+    });
+  }
+
+  /* Navigation */
 
   protected go(path: string): void {
     void this.router.navigateByUrl(path);
   }
 
   protected home(): void {
-    void this.router.navigateByUrl('/');
+    this.go('/');
   }
 
   protected openWifi(): void {
-    void this.router.navigateByUrl('/wifi');
+    this.go('/wifi');
   }
 
   protected openMaintenance(): void {
-    void this.router.navigateByUrl('/maintenance');
+    this.go('/maintenance');
   }
 
-  /* ==========================================
-     SETTINGS ICONS
-  ========================================== */
+  /* Card icons and descriptions */
 
   protected iconFor(label: string): string {
-
     const value = label.toLowerCase();
 
-    if (
-      value.includes('statistic') ||
-      value === 'stats'
-    ) {
-      return '📊';
-    }
-
-    if (
-      value.includes('wi-fi') ||
-      value.includes('wifi')
-    ) {
-      return '📶';
-    }
-
-    if (value.includes('black coffee')) {
-      return '☕';
-    }
-
-    if (value.includes('coffee')) {
-      return '☕';
-    }
-
-    if (value.includes('milk')) {
-      return '🥛';
-    }
-
-    if (value.includes('water')) {
-      return '💧';
-    }
-
-    if (value.includes('factory')) {
-      return '⚙️';
-    }
-
-    if (value.includes('maintenance')) {
-      return '🛠️';
-    }
-
-    if (value.includes('general')) {
-      return '🔧';
-    }
-
-    if (
-      value.includes('sensor') ||
-      value.includes('live')
-    ) {
-      return '🌡️';
-    }
-
-    if (value.includes('time')) {
-      return '🕒';
-    }
-
-    if (value.includes('temp')) {
-      return '🌡️';
-    }
-
-    if (value.includes('alarm')) {
-      return '🚨';
-    }
-
-    if (value.includes('recipe')) {
-      return '📋';
-    }
+    if (value.includes('statistic') || value === 'stats') return '📊';
+    if (value.includes('wi-fi') || value.includes('wifi')) return '📶';
+    if (value.includes('coffee')) return '☕';
+    if (value.includes('milk')) return '🥛';
+    if (value.includes('water')) return '💧';
+    if (value.includes('factory')) return '⚙️';
+    if (value.includes('maintenance')) return '🛠️';
+    if (value.includes('general')) return '🔧';
+    if (value.includes('sensor') || value.includes('live')) return '🌡️';
+    if (value.includes('time')) return '🕒';
+    if (value.includes('temp')) return '🌡️';
+    if (value.includes('alarm')) return '🚨';
+    if (value.includes('recipe')) return '📋';
 
     return '⚙️';
-
   }
 
-  /* ==========================================
-     SETTINGS DESCRIPTIONS
-  ========================================== */
-
   protected descriptionFor(label: string): string {
-
     const value = label.toLowerCase();
 
-    if (
-      value.includes('statistic') ||
-      value === 'stats'
-    ) {
+    if (value.includes('statistic') || value === 'stats') {
       return 'Dispensing counts and temperatures';
     }
 
-    if (
-      value.includes('sensor') ||
-      value.includes('live')
-    ) {
+    if (value.includes('sensor') || value.includes('live')) {
       return 'Monitor live machine readings';
     }
 
-    if (value.includes('maintenance')) {
-      return 'Service and maintenance';
-    }
+    if (value.includes('maintenance')) return 'Service and maintenance';
+    if (value.includes('factory')) return 'Machine-level controls';
+    if (value.includes('general')) return 'Display and system options';
 
-    if (value.includes('factory')) {
-      return 'Machine-level controls';
-    }
-
-    if (value.includes('general')) {
-      return 'Display and system options';
-    }
-
-    if (
-      value.includes('wi-fi') ||
-      value.includes('wifi')
-    ) {
+    if (value.includes('wi-fi') || value.includes('wifi')) {
       return 'Network connection';
     }
 
     return 'Configure settings';
-
   }
-
 }
