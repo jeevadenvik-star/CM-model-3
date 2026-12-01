@@ -447,7 +447,8 @@ export class PinScreen {
         return path === '/stats' ? url : fallback;
 
       case 'payment':
-        return path === '/settings/factory/mode' ? url : fallback;
+        return ['/settings/factory/mode', '/maintenance', '/settings/maintenance'].includes(path)
+          ? url : fallback;
     }
   }
 

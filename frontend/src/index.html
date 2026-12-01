@@ -6,8 +6,40 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <style>
+    #gemini-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+      background: #fff;
+    }
+    #gemini-splash svg { display: block; }
+    app-root:has(router-outlet + :not(app-toast)) + #gemini-splash {
+      animation: gemini-reveal 220ms ease-out 700ms forwards;
+    }
+    @keyframes gemini-reveal {
+      from { opacity: 1; }
+      to { opacity: 0; visibility: hidden; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      app-root:has(router-outlet + :not(app-toast)) + #gemini-splash {
+        animation-duration: 1ms;
+        animation-delay: 0s;
+      }
+    }
+  </style>
 </head>
 <body>
   <app-root></app-root>
+  <div id="gemini-splash" role="status" aria-label="Loading Gemini coffee dashboard">
+    <svg viewBox="0 0 1024 600" preserveAspectRatio="xMidYMid meet" width="100%" height="100%" aria-hidden="true" focusable="false">
+      <g text-anchor="middle" fill="#30231e" font-family="DejaVu Sans, Arial, sans-serif">
+        <text x="512" y="287" font-size="80" font-weight="900" letter-spacing="3" textLength="345" lengthAdjust="spacingAndGlyphs">GEMINI</text>
+        <text x="512" y="335" font-size="24" font-weight="500" letter-spacing="2.8" textLength="426" lengthAdjust="spacingAndGlyphs">AUTOMATIC COFFEE MACHINE</text>
+      </g>
+      <rect x="463" y="374" width="98" height="6" rx="3" fill="#b85e2b"/>
+    </svg>
+  </div>
 </body>
 </html>
+

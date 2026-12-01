@@ -9,10 +9,11 @@ import {
 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { AuthService } from '../../core/auth.service';
 import { StoreService } from '../../core/store.service';
 
 interface MaintenanceTask {
@@ -36,7 +37,11 @@ interface SavedMaintenanceData {
   history: MaintenanceLog[];
 }
 
+type DrinkKey = 'coffee' | 'black_coffee' | 'milk' | 'hot_water';
+type PriceDraft = Record<DrinkKey, number | null>;
+
 interface PaymentSettings {
+  prices: Record<DrinkKey, number>;
   upi_enabled: boolean;
 }
 
@@ -158,6 +163,8 @@ type DatePart = 'day' | 'month';
 
               @if (paymentLoading) {
                 <span>Loading current payment setting...</span>
+              } @else if (paymentLocked) {
+                <span>Enter the payment PIN to view or change this setting.</span>
               } @else if (paymentRequired === null) {
                 <span>Payment status unavailable. Refresh to try again.</span>
               } @else if (paymentRequired) {
@@ -204,11 +211,32 @@ type DatePart = 'day' | 'month';
               class="outline-btn"
               type="button"
               [disabled]="paymentLoading || paymentSaving"
-              (click)="loadPaymentSetting()">
-              ↻ Refresh Status
+              (click)="paymentLocked ? unlockPayment() : loadPaymentSetting()">
+              {{ paymentLocked ? 'Unlock with Payment PIN' : 'Refresh Status' }}
             </button>
           </div>
 
+          @if (!paymentLocked && paymentRequired !== null) {
+            <fieldset class="drink-prices" [disabled]="paymentLoading || paymentSaving">
+              <legend>Drink prices in rupees</legend>
+              <div class="prices-grid">
+                @for (drink of drinks; track drink.key) {
+                  <div class="field">
+                    <label class="field-label" [for]="'price-' + drink.key">{{ drink.name }}</label>
+                    <div class="price-stepper">
+                      <button type="button" [attr.aria-label]="'Decrease ' + drink.name + ' price'"
+                        [disabled]="(prices[drink.key] ?? 0) <= 1" (click)="stepPrice(drink.key, -1)">−</button>
+                      <input class="text-input" type="number" min="1" max="9999" step="1" inputmode="numeric"
+                        [id]="'price-' + drink.key" [(ngModel)]="prices[drink.key]" placeholder="₹">
+                      <button type="button" [attr.aria-label]="'Increase ' + drink.name + ' price'"
+                        [disabled]="(prices[drink.key] ?? 0) >= 9999" (click)="stepPrice(drink.key, 1)">+</button>
+                    </div>
+                  </div>
+                }
+              </div>
+              <button type="button" (click)="savePrices()">Save prices</button>
+            </fieldset>
+          }
           <div class="payment-note">
             <span aria-hidden="true">ⓘ</span>
             <span>
@@ -922,6 +950,12 @@ type DatePart = 'day' | 'month';
     .message-icon { font-size: 18px; }
     .maintenance-page .status-message button { width: 60px; font-size: 22px; }
 
+    .drink-prices { min-width: 0; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+    .drink-prices legend { font-weight: 700; }
+    .prices-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin-bottom: 12px; }
+    .price-stepper { display: grid; grid-template-columns: 60px minmax(0,1fr) 60px; gap: 5px; }
+    .price-stepper input { text-align: center; }
+
     /* Toggle switches */
     .switch {
       position: relative;
@@ -1238,12 +1272,19 @@ export class Maintenance implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly http = inject(HttpClient);
   private readonly maintenanceStorageKey = 'gemini_maintenance_data';
+  private readonly auth = inject(AuthService);
+  paymentLocked = true;
   private readonly paymentUrl = '/api/v1/settings/payment';
 
   private clockTimer?: ReturnType<typeof setInterval>;
   private openedFromHome = false;
   private destroyed = false;
 
+  readonly drinks: { key: DrinkKey; name: string }[] = [
+    { key: 'coffee', name: 'Coffee' }, { key: 'black_coffee', name: 'Black Coffee' },
+    { key: 'milk', name: 'Milk' }, { key: 'hot_water', name: 'Hot Water' }
+  ];
+  prices: PriceDraft = { coffee: null, black_coffee: null, milk: null, hot_water: null };
   paymentRequired: boolean | null = null;
   paymentLoading = false;
   paymentSaving = false;
@@ -1375,9 +1416,26 @@ export class Maintenance implements OnInit, OnDestroy {
 
   /* Payment settings */
 
+  unlockPayment(): void {
+    void this.router.navigate(['/pin/payment'], { queryParams: { returnUrl: this.router.url } });
+  }
+
+  private handlePaymentAuthError(error: unknown): boolean {
+    if (!(error instanceof HttpErrorResponse) || ![401, 403].includes(error.status)) return false;
+    this.paymentRequired = null;
+    this.paymentLocked = true;
+    this.showError('Enter the payment PIN to unlock this setting.');
+    return true;
+  }
+
   async loadPaymentSetting(): Promise<void> {
     if (this.paymentLoading || this.paymentSaving) return;
 
+    this.paymentLocked = this.auth.scope() !== 'payment';
+    if (this.paymentLocked) {
+      this.paymentRequired = null;
+      return;
+    }
     this.paymentLoading = true;
 
     try {
@@ -1391,16 +1449,54 @@ export class Maintenance implements OnInit, OnDestroy {
 
       if (!this.destroyed) {
         this.paymentRequired = response.upi_enabled;
+        this.readPrices(response);
       }
     } catch (error) {
       console.error('Payment setting load failed', error);
 
       if (!this.destroyed) {
         this.paymentRequired = null;
+        if (this.handlePaymentAuthError(error)) return;
         this.showError('Could not read the payment setting. Check the API.');
       }
     } finally {
       if (!this.destroyed) this.paymentLoading = false;
+    }
+  }
+
+  private readPrices(response: PaymentSettings): void {
+    for (const { key } of this.drinks) {
+      const price = response.prices[key];
+      this.prices[key] = price > 0 ? price : null;
+    }
+  }
+
+  stepPrice(key: DrinkKey, step: number): void {
+    this.prices[key] = Math.min(9999, Math.max(1, (this.prices[key] ?? 0) + step));
+  }
+
+  async savePrices(): Promise<void> {
+    if (this.paymentLocked || this.paymentRequired === null || this.paymentLoading || this.paymentSaving) return;
+    for (const { key, name } of this.drinks) {
+      const value = this.prices[key];
+      if (value === null || !Number.isInteger(value) || value < 1 || value > 9999) {
+        this.showError('Enter a whole-rupee price from ₹1 to ₹9,999 for ' + name + '.');
+        return;
+      }
+    }
+    this.clearMessage();
+    this.paymentSaving = true;
+    try {
+      const result = await firstValueFrom(this.http.put<PaymentSettings>(this.paymentUrl, { prices: this.prices }));
+      if (this.destroyed) return;
+      this.readPrices(result);
+      this.paymentRequired = result.upi_enabled;
+      this.showSuccess('Drink prices saved.');
+    } catch (error) {
+      if (this.destroyed || this.handlePaymentAuthError(error)) return;
+      this.showError('Could not save drink prices. Refresh Status to check the saved values.');
+    } finally {
+      if (!this.destroyed) this.paymentSaving = false;
     }
   }
 
@@ -1436,7 +1532,9 @@ export class Maintenance implements OnInit, OnDestroy {
       console.error('Payment setting save failed', error);
 
       if (!this.destroyed) {
-        this.showError('Payment change was not confirmed. Refresh Status to check.');
+        if (this.handlePaymentAuthError(error)) return;
+        const detail = error instanceof HttpErrorResponse ? error.error?.error?.message : null;
+        this.showError(typeof detail === 'string' ? detail : 'Payment change was not confirmed. Refresh Status to check.');
       }
     } finally {
       if (!this.destroyed) this.paymentSaving = false;
